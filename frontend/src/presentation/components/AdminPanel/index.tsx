@@ -4,7 +4,7 @@ import { Button } from "@/presentation/components/Button";
 import { Input } from "@/presentation/components/input";
 import { Text } from "@/presentation/components/Text";
 import type { Player } from "@/types";
-import { isScoreInput, parseScore, toggleSign, validateScore } from "@/core/scores";
+import { isScoreInput, parseScore, validateScore } from "@/core/scores";
 import { useToast } from "@/presentation/components/Toast/useToast";
 
 interface AdminPanelProps {
@@ -160,14 +160,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                             aria-label={`Score for ${player.name}`}
                                             className="flex-1 min-w-0 h-11 text-center"
                                         />
-                                        <button
-                                            type="button"
-                                            aria-label="Toggle minus"
-                                            onClick={() => handleScoreInput(player.userId, toggleSign(playerScores[player.userId] || ''))}
-                                            className="w-11 h-11 flex-none rounded-xl border border-line-strong text-fg text-xl font-bold"
-                                        >
-                                            ±
-                                        </button>
                                         <Button
                                             size="sm"
                                             colorscheme="accent"
