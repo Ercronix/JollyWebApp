@@ -27,6 +27,7 @@ Backend (`backend/`):
 
 ```bash
 npm start                # node server.js on port 3501 (run `npm ci` first)
+npm run dev              # same with --watch, reading backend/.env (copy backend/.env.example)
 npm run lint             # ESLint
 npm test                 # all tests (Vitest + Supertest + in-memory MongoDB)
 npm run test:watch       # watch mode
@@ -42,6 +43,8 @@ Docker:
 docker compose up --build                            # full stack: frontend (3500), backend (3501), MongoDB (27017), mongo-express (8081)
 docker compose -f docker-compose.dev.yml up --build  # backend + MongoDB + mongo-express only; run the frontend locally with Vite
 ```
+
+Both compose files read the root `.env` (copy `.env.example`). The dev stack has its own Compose project (`jollywebapp-dev`), so its containers and volumes are separate from production, and all its ports are bound to `127.0.0.1`. Node 24 (`.nvmrc`) is used by CI and the Dockerfiles.
 
 The production compose also runs `mongo-backup`, which writes a daily gzipped `mongodump` to `./backups` (restore steps are in `scripts/mongo-backup.sh`). The backend and MongoDB have healthchecks, and the backend exposes `GET /health` (no auth). MongoDB and mongo-express are bound to `127.0.0.1` only.
 

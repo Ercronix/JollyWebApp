@@ -5,6 +5,7 @@
   "main": "routes/index.js",
   "scripts": {
     "start": "node server.js",
+    "dev": "node --watch --env-file-if-exists=.env server.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint ."

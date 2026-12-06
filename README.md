@@ -1,96 +1,86 @@
 # Jolly Web App
 
-Jolly Web App is a full-stack multiplayer score-tracking app with lobbies, live game updates, and game history.
-
-## Project Structure
+Jolly Web App is a multiplayer score tracker with lobbies, live game updates and game history.
 
 ```
 .
-├── frontend/   # React + TypeScript + Vite client
-├── backend/    # Node.js + Express API
-├── docker-compose.yml
-└── docker-compose.dev.yml
+├── frontend/                # React 19 + TypeScript + Vite client
+├── backend/                 # Node.js + Express 5 + MongoDB API
+├── docker-compose.dev.yml   # local development: backend + MongoDB + mongo-express
+├── docker-compose.yml       # production: full stack plus daily backups
+└── docs/deployment.md       # how main is deployed
 ```
 
-## Frontend
+`frontend/` and `backend/` are separate npm projects, each with its own `package.json`. Run npm
+commands from inside the directory you're working in.
 
-- Stack: React 19, TypeScript, Vite, TanStack Router, TanStack Query
-- Main entry: `frontend/src/App.tsx`
-- Routing: `frontend/src/routes/*`
-- API client: `frontend/src/core/api/client.ts`
-- Default local URL: `http://localhost:5173`
-- Production build in Docker is served on port `3500`
+**Read [`CLAUDE.md`](CLAUDE.md) before changing code.** It describes the architecture, the
+conventions and the test-driven workflow this project follows.
 
-### Frontend Commands
+## Prerequisites
 
-From `frontend/`:
+- Node.js 24 (see [`.nvmrc`](.nvmrc); with nvm run `nvm use`). CI uses the same version.
+- Docker with Docker Compose v2, for MongoDB.
+
+## Getting started
 
 ```bash
-npm install
-npm run dev
+cp .env.example .env              # credentials for the dev MongoDB; the defaults are fine locally
+(cd backend && npm ci)
+(cd frontend && npm ci)
 ```
 
-Optional:
+Then pick one of the two workflows below. Either way, open http://localhost:5173 (use `localhost`,
+not `127.0.0.1`: on any other hostname the frontend talks to the production API).
+
+### Option A: backend on your machine (recommended for backend work)
+
+Only MongoDB runs in Docker, and the backend restarts on every file change.
 
 ```bash
-npm run build
-npm run preview
-npm run storybook
+docker compose -f docker-compose.dev.yml up -d mongodb mongo-express
+cp backend/.env.example backend/.env
+cd backend && npm run dev         # API on http://localhost:3501
+cd frontend && npm run dev        # in a second terminal
 ```
 
-## Backend
-
-- Stack: Node.js, Express, MongoDB, Mongoose
-- Server entry: `backend/server.js`
-- Routes: `/users`, `/api/lobbies`, `/api/games`, `/admin`
-- Default API URL: `http://localhost:3501`
-- Uses cookie-based auth/session plus `x-session-id` support
-
-### Backend Commands
-
-From `backend/`:
-
-```bash
-npm install
-npm start
-```
-
-Required environment variables:
-
-- `MONGODB_URI`
-- `SESSION_SECRET`
-- `NODE_ENV`
-
-## Running with Docker
-
-This repo includes Docker Compose setups:
-
-- `docker-compose.yml`: full stack (frontend + backend + MongoDB + mongo-express)
-- `docker-compose.dev.yml`: backend + MongoDB + mongo-express (frontend runs locally with Vite)
-
-Run:
-
-```bash
-docker compose up --build
-```
-
-For dev backend stack only:
+### Option B: backend in Docker
 
 ```bash
 docker compose -f docker-compose.dev.yml up --build
+cd frontend && npm run dev
 ```
 
-Default ports:
+The container doesn't pick up code changes: run `up --build` again after editing backend code.
 
-- Frontend (containerized): `3500`
-- Backend API: `3501`
-- MongoDB: `27017`
-- Mongo Express: `8081`
+### Dev services
 
-## Local Development Flow
+| Service       | URL                        | Notes                                                         |
+| ------------- | -------------------------- | ------------------------------------------------------------- |
+| Frontend      | http://localhost:5173      | Vite dev server                                               |
+| Backend API   | http://localhost:3501      | `GET /health` reports the database status                     |
+| MongoDB       | `localhost:27017`          | user/password from `.env`, `authSource=admin`                 |
+| mongo-express | http://localhost:8081      | MongoDB web UI, login `MONGO_EXPRESS_USERNAME`/`PASSWORD`     |
 
-1. Start backend and MongoDB (Docker Compose or local Mongo).
-2. Start frontend with `npm run dev` in `frontend/`.
-3. Ensure frontend can reach backend.
-4. Local Vite frontend usually uses `http://localhost:3501`.
-5. In containers, frontend can use `http://backend:3501`.
+All dev ports are bound to `127.0.0.1`. The dev stack uses its own Compose project
+(`jollywebapp-dev`), so its containers and data volumes never mix with the production stack.
+Stop it with `docker compose -f docker-compose.dev.yml down` (add `-v` to wipe the dev database).
+
+## Tests and checks
+
+Run these before opening a pull request; CI runs the same on every PR.
+
+```bash
+cd backend && npm run lint && npm test
+cd frontend && npm run lint && npm run typecheck && npm test && npm run build
+```
+
+Backend tests start an in-memory MongoDB, so nothing needs to be running (the first run downloads a
+MongoDB binary). More commands, such as running a single test or Storybook, are in
+[`CLAUDE.md`](CLAUDE.md).
+
+## Production
+
+`docker compose up -d --build` runs the frontend (port 3500), backend (3501), MongoDB, mongo-express
+and a daily backup job. Pushes to `main` are deployed automatically; see
+[`docs/deployment.md`](docs/deployment.md). Use strong, unique values in the production `.env`.
