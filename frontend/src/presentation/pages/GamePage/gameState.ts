@@ -43,6 +43,24 @@ export function deriveGameState(game: Game | undefined, currentUserId: string | 
     };
 }
 
+export type ListedPlayer = {
+    player: Player;
+    seat: number;
+    rank?: number;
+};
+
+export function listPlayers(players: Player[], ranked: boolean): ListedPlayer[] {
+    const seated = players.map((player, seat) => ({player, seat}));
+    if (!ranked) return seated;
+
+    return seated
+        .sort((a, b) => b.player.totalScore - a.player.totalScore)
+        .map((entry) => ({
+            ...entry,
+            rank: 1 + players.filter(p => p.totalScore > entry.player.totalScore).length,
+        }));
+}
+
 /**
  * Whether the current user may edit another player's past scores: the admin may always edit the
  * guests they added (nobody else can), and real players' only in admin mode

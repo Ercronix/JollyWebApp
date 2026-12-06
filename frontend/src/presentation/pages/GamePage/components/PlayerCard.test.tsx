@@ -54,6 +54,14 @@ describe("PlayerCard as a playing card", () => {
         expect(screen.getByText("♥")).toBeTruthy();
     });
 
+    it("shows the rank instead of the seat number when ranked, but keeps the seat's suit", () => {
+        render(<PlayerCard {...cardProps} index={1} rank={3}/>);
+
+        expect(screen.getByText("3")).toBeTruthy();
+        expect(screen.queryByText("2")).toBeNull();
+        expect(screen.getByText("♥")).toBeTruthy();
+    });
+
     it("marks the dealer with a dealer button instead of a badge", () => {
         render(<PlayerCard {...cardProps} isDealer/>);
 

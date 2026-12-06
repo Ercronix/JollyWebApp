@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import type {Game, Player} from "@/types";
-import {canEditOthersHistory, deriveGameState} from "./gameState";
+import {canEditOthersHistory, deriveGameState, listPlayers} from "./gameState";
 
 const player = (userId: string, overrides: Partial<Player> = {}): Player => ({
     name: userId.toUpperCase(),
@@ -23,6 +23,37 @@ const game = (players: Player[], overrides: Partial<Game> = {}): Game => ({
     winner: null,
     winCondition: 1000,
     ...overrides,
+});
+
+describe("listPlayers", () => {
+    const players = [
+        player("a", {totalScore: 50}),
+        player("b", {totalScore: 120}),
+        player("c", {totalScore: -10}),
+    ];
+    const summary = (ranked: boolean, list = players) =>
+        listPlayers(list, ranked).map(({player: p, seat, rank}) => [p.userId, seat, rank]);
+
+    it("keeps the turn order and gives no ranks when not ranked", () => {
+        expect(summary(false)).toEqual([["a", 0, undefined], ["b", 1, undefined], ["c", 2, undefined]]);
+    });
+
+    it("lists the highest score first when ranked, and remembers each player's seat", () => {
+        expect(summary(true)).toEqual([["b", 1, 1], ["a", 0, 2], ["c", 2, 3]]);
+    });
+
+    it("gives tied players the same rank, in turn order", () => {
+        const tied = [player("a"), player("b", {totalScore: 80}), player("c", {totalScore: 80}), player("d")];
+
+        expect(summary(true, tied)).toEqual([["b", 1, 1], ["c", 2, 1], ["a", 0, 3], ["d", 3, 3]]);
+    });
+
+    // The players come straight from the query cache, where their order is the turn order
+    it("doesn't change the given players", () => {
+        listPlayers(players, true);
+
+        expect(players.map(p => p.userId)).toEqual(["a", "b", "c"]);
+    });
 });
 
 describe("deriveGameState", () => {
