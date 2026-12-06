@@ -11,6 +11,7 @@ const Badge: React.FC<{ className: string; children: React.ReactNode }> = ({clas
 interface PlayerCardProps {
     player: Player;
     index: number;
+    rank?: number;
     playerCount: number;
     isCurrentUser: boolean;
     isDealer: boolean;
@@ -38,6 +39,7 @@ const ArrowButton: React.FC<{ label: string; disabled: boolean; onClick: () => v
 export const PlayerCard: React.FC<PlayerCardProps> = ({
                                                           player,
                                                           index,
+                                                          rank,
                                                           playerCount,
                                                           isCurrentUser,
                                                           isDealer,
@@ -55,9 +57,9 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
 
     const content = (
         <>
-            {/* Card corner: seat number over the seat's suit */}
+            {/* Card corner: rank or seat number over the seat's suit */}
             <div aria-hidden="true" className={`w-[22px] flex-none flex flex-col items-center gap-px leading-none ${suit.isRed ? "text-bad" : "text-fg-muted"}`}>
-                <span className="text-sm font-bold">{index + 1}</span>
+                <span className="text-sm font-bold">{rank ?? index + 1}</span>
                 <span className="text-sm">{suit.symbol}</span>
             </div>
 

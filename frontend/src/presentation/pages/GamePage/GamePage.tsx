@@ -36,13 +36,15 @@ import {GameStats} from "./components/GameStats";
 import {GameCharts} from "./components/GameCharts";
 import {AdminPanel} from "@/presentation/components/AdminPanel";
 import {Sheet} from "@/presentation/components/Sheet";
+import {Switch} from "@/presentation/components/Switch";
 import {useAutoAdvance, useAutoAdvanceSetting} from "@/core/hooks/useAutoAdvance";
 import {useRefetchOnReturn} from "@/core/hooks/useRefetchOnReturn";
+import {useStoredFlag} from "@/core/hooks/useStoredFlag";
 import {isScoreInput, parseScore, validateScore, validateWinCondition} from "@/core/scores";
 import {useToast} from "@/presentation/components/Toast/useToast";
 import {DeleteConfirmationModal} from "@/presentation/components/DeleteConfirmationModal";
 import {logger} from "@/utils/logger";
-import {canEditOthersHistory, deriveGameState} from "./gameState";
+import {canEditOthersHistory, deriveGameState, listPlayers} from "./gameState";
 
 export type GameSearchParams = {
     accessCode?: string;
@@ -60,6 +62,7 @@ export function GamePage() {
 
     // UI state
     const [showReorderMode, setShowReorderMode] = useState(false);
+    const [showRanking, setShowRanking] = useStoredFlag('showRanking');
     const [scoreInput, setScoreInput] = useState('');
     const [scoreError, setScoreError] = useState<string | undefined>();
     const [calculatorOpen, setCalculatorOpen] = useState(false);
@@ -302,6 +305,7 @@ export function GamePage() {
     const canSubmit = !game.isFinished && !hasCurrentUserSubmitted && !!currentUserPlayer && !showReorderMode;
     const showNextRound = !game.isFinished && allPlayersSubmitted && !autoAdvance;
     const settingRow = "w-full min-h-12 flex items-center justify-between gap-3 px-4 rounded-xl bg-surface-2 hover:bg-[#2a3832] text-left text-fg text-[15px] font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+    const listedPlayers = listPlayers(game.players, showRanking && !showReorderMode);
 
     return (
         <MainLayout hideFooter>
@@ -358,11 +362,12 @@ export function GamePage() {
                 )}
 
                 <ol className="flex flex-col gap-2">
-                    {game.players.map((player: Player, index: number) => (
+                    {listedPlayers.map(({player, seat, rank}) => (
                         <li key={player.userId}>
                             <PlayerCard
                                 player={player}
-                                index={index}
+                                index={seat}
+                                rank={rank}
                                 playerCount={game.players.length}
                                 isCurrentUser={player.userId === currentUser.id}
                                 isDealer={player.userId === game.currentDealer}
@@ -377,9 +382,22 @@ export function GamePage() {
                 </ol>
 
                 {!showReorderMode && (
-                    <Text size="sm" className="text-center text-fg-muted">
-                        Tap a player to see their rounds
-                    </Text>
+                    <div className="flex flex-row items-center gap-2">
+                        <Text size="sm" className="text-left text-fg-muted">
+                            Tap a player to see their rounds
+                        </Text>
+                        <Switch
+                            label="Ranking"
+                            icon={
+                                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M4 20v-6h5v6M9 20V5h6v15M15 20v-9h5v9M2 20h20"/>
+                                </svg>
+                            }
+                            checked={showRanking}
+                            onChange={setShowRanking}
+                            className="self-end"
+                        />
+                    </div>
                 )}
 
                 {game.players.length > 0 && (
