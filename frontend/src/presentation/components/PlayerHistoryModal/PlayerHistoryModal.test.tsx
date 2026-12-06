@@ -47,4 +47,12 @@ describe("PlayerHistoryModal", () => {
         expect(screen.queryByRole("button", {name: "Save"})).toBeNull();
         expect(screen.queryByRole("textbox")).toBeNull();
     });
+
+    it("has no ± sign toggle while editing a score", () => {
+        render(<PlayerHistoryModal {...baseProps} currentUserId="bob" onUpdateScore={vi.fn()}/>);
+        fireEvent.click(screen.getAllByRole("button", {name: "Edit"})[0]);
+
+        expect(screen.getByRole("textbox")).toBeTruthy();
+        expect(screen.queryByRole("button", {name: "Toggle minus"})).toBeNull();
+    });
 });
