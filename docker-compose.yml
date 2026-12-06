@@ -57,7 +57,7 @@ services:
       - app-network
 
   mongo-express:
-    image: mongo-express:latest
+    image: mongo-express:1.0.2
     container_name: jolly-mongo-express
     restart: always
     # Only reachable from this host (use an SSH tunnel for remote access)
