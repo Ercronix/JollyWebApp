@@ -33,7 +33,7 @@ const playerSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
-    // Removed by the admin after scoring: kept for their points, scores 0 from then on
+    // Removed by the admin after scoring (real or temporary): kept for their points, scores 0 from then on
     hasLeft: {
         type: Boolean,
         default: false

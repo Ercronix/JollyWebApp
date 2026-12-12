@@ -490,6 +490,27 @@ class GamesService {
                 p => p.name.toLowerCase() === playerName.toLowerCase()
             );
 
+            // A removed temporary player added again comes back with their scores
+            if (existingPlayer && existingPlayer.isTemporary && existingPlayer.hasLeft) {
+                existingPlayer.hasLeft = false;
+                existingPlayer.hasSubmitted = false;
+                existingPlayer.currentRoundScore = 0;
+                await game.save();
+
+                EventService.sendEvent(gameId.toString(), {
+                    type: 'PLAYER_JOINED',
+                    game: this.getGameResponse(game),
+                    player: {
+                        userId: existingPlayer.userId.toString(),
+                        name: existingPlayer.name,
+                        totalScore: existingPlayer.totalScore,
+                        isTemporary: true
+                    }
+                });
+
+                return game;
+            }
+
             if (existingPlayer) {
                 // Provide a more helpful error message
                 if (existingPlayer.isTemporary) {
@@ -553,9 +574,9 @@ class GamesService {
             }
 
             const removedPlayer = game.players[playerIndex];
-            if (!removedPlayer.isTemporary && this.hasPlayed(removedPlayer)) {
-                // Keep a real player's scores (e.g. someone who had to go and forgot to leave);
-                // a score they already submitted this round still counts
+            if (this.hasPlayed(removedPlayer)) {
+                // Keep the scores of anyone who played, real or temporary (e.g. someone who had to go),
+                // so they stay in the chart and the history; a score submitted this round still counts
                 removedPlayer.hasLeft = true;
                 removedPlayer.hasSubmitted = true;
             } else {
