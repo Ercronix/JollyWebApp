@@ -7,11 +7,16 @@ import {RoundTimesChart} from "@/presentation/components/RoundTimesChart";
 import {PointsOverTimeChart} from "@/presentation/components/PointsOverTimeChart";
 
 const PAGES = ["Points history", "Round times", "Points over time"];
+// The space between two pages, so their cards don't touch while swiping
+const GAP = 16;
 
 /**
  * The points history, the round times and the points over time as pages you swipe between.
  * Unless live (by default while the game runs), the current round is left out instead of timed.
  */
+// How far apart the pages start: one page plus the gap
+const stride = (el: HTMLElement) => el.clientWidth + GAP;
+
 export const GameCharts: React.FC<{ game: Game; live?: boolean }> = ({game, live = !game.isFinished}) => {
     const scroller = useRef<HTMLDivElement>(null);
     const [page, setPage] = useState(0);
@@ -27,20 +32,20 @@ export const GameCharts: React.FC<{ game: Game; live?: boolean }> = ({game, live
     const goTo = (index: number) => {
         const el = scroller.current;
         // Already there: nothing will scroll, so nothing would end the lock
-        if (el && Math.abs(el.scrollLeft - index * el.clientWidth) >= 1) scrollingTo.current = index;
-        el?.scrollTo({left: index * el.clientWidth, behavior: "smooth"});
+        if (el && Math.abs(el.scrollLeft - index * stride(el)) >= 1) scrollingTo.current = index;
+        el?.scrollTo({left: index * stride(el), behavior: "smooth"});
         setPage(index);
     };
 
     const pageFromScroll = () => {
         const el = scroller.current;
-        if (el && el.clientWidth) setPage(Math.round(el.scrollLeft / el.clientWidth));
+        if (el && el.clientWidth) setPage(Math.round(el.scrollLeft / stride(el)));
     };
 
     const onScroll = () => {
         const el = scroller.current;
         // Without scrollend (older Safari), reaching the clicked page ends the click's scroll
-        if (el && scrollingTo.current !== null && Math.abs(el.scrollLeft - scrollingTo.current * el.clientWidth) < 1) {
+        if (el && scrollingTo.current !== null && Math.abs(el.scrollLeft - scrollingTo.current * stride(el)) < 1) {
             scrollingTo.current = null;
             return;
         }
@@ -57,6 +62,7 @@ export const GameCharts: React.FC<{ game: Game; live?: boolean }> = ({game, live
             <div ref={scroller}
                  onScroll={onScroll}
                  onScrollEnd={onScrollEnd}
+                 style={{columnGap: GAP}}
                  className="flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <div className="flex w-full shrink-0 snap-start snap-always">
                     <PlayerPointsChart players={game.players} currentRound={game.currentRound}

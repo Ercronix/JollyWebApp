@@ -3,6 +3,7 @@ import type { Player } from '../../../types';
 import { playerColor } from './playerColors';
 import { PlayerLegend } from './PlayerLegend';
 import { scoreAxis } from './scoreAxis';
+import { Y_LABEL_GAP, yAxisPadding } from './yAxisPadding';
 import { formatDuration } from '@/core/duration';
 
 interface PlayerPointsGraphProps {
@@ -27,18 +28,22 @@ export function PlayerPointsChart({ players, currentRound, roundDurations }: Pla
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
     const width = isMobile ? 600 : 800;
     const height = isMobile ? 350 : 400;
+    const labelFontSize = isMobile ? 18 : 15;
+
+    /* ---------- Score domain ---------- */
+    const { minScore, maxScore, step } = scoreAxis(players);
+    const scoreLabels: string[] = [];
+    for (let score = minScore; score <= maxScore; score += step) scoreLabels.push(String(score));
+
     const padding = {
         top: 40,
         right: isMobile ? 20 : 40,
         bottom: 60,
-        left: isMobile ? 50 : 60
+        left: yAxisPadding(scoreLabels, labelFontSize, isMobile ? 50 : 60)
     };
 
     const chartWidth = width - padding.left - padding.right;
     const chartHeight = height - padding.top - padding.bottom;
-
-    /* ---------- Score domain ---------- */
-    const { minScore, maxScore, step } = scoreAxis(players);
 
     /* ---------- Scales ---------- */
     // Use the actual maximum rounds from player histories
@@ -103,10 +108,10 @@ export function PlayerPointsChart({ players, currentRound, roundDurations }: Pla
                             strokeDasharray="3 3"
                         />
                         <text
-                            x={padding.left - 12}
+                            x={padding.left - Y_LABEL_GAP}
                             y={line.y + 5}
                             fill="#9aa39d"
-                            fontSize={isMobile ? "18" : "15"}
+                            fontSize={labelFontSize}
                             textAnchor="end"
                         >
                             {line.score}

@@ -6,6 +6,7 @@ import {playerColor} from '../PlayerPointsChart/playerColors';
 import {PlayerLegend} from '../PlayerPointsChart/PlayerLegend';
 import {scoreAxis} from '../PlayerPointsChart/scoreAxis';
 import {axisLabel, minuteAxis} from '../RoundTimesChart/minuteAxis';
+import {Y_LABEL_GAP, yAxisPadding} from '../PlayerPointsChart/yAxisPadding';
 
 const MINUTE = 60_000;
 
@@ -51,11 +52,15 @@ export function PointsOverTimeChart({players, durations}: PointsOverTimeChartPro
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
     const width = isMobile ? 600 : 800;
     const height = isMobile ? 350 : 400;
+    const labelFontSize = isMobile ? 18 : 15;
+    const {minScore, maxScore, step} = scoreAxis(players);
+    const scoreLabels: string[] = [];
+    for (let score = minScore; score <= maxScore; score += step) scoreLabels.push(String(score));
     const padding = {
         top: 40,
         right: isMobile ? 20 : 40,
         bottom: 60,
-        left: isMobile ? 50 : 60
+        left: yAxisPadding(scoreLabels, labelFontSize, isMobile ? 50 : 60)
     };
     const chartWidth = width - padding.left - padding.right;
     const chartHeight = height - padding.top - padding.bottom;
@@ -75,7 +80,6 @@ export function PointsOverTimeChart({players, durations}: PointsOverTimeChartPro
     // The axis ends where the game is now, so the lines use the full width
     const spanMs = Math.max(finishedMs + (durations.liveMs ?? 0), MINUTE);
     const timeStep = minuteAxis(spanMs).step;
-    const {minScore, maxScore, step} = scoreAxis(players);
 
     const scaleX = (ms: number) => padding.left + (ms / spanMs) * chartWidth;
     const scaleY = (score: number) =>
@@ -148,10 +152,10 @@ export function PointsOverTimeChart({players, durations}: PointsOverTimeChartPro
                             strokeDasharray="3 3"
                         />
                         <text
-                            x={padding.left - 12}
+                            x={padding.left - Y_LABEL_GAP}
                             y={line.y + 5}
                             fill="#9aa39d"
-                            fontSize={isMobile ? "18" : "15"}
+                            fontSize={labelFontSize}
                             textAnchor="end"
                         >
                             {line.score}
