@@ -47,4 +47,21 @@ describe("PlayerHistoryModal", () => {
         expect(screen.queryByRole("button", {name: "Save"})).toBeNull();
         expect(screen.queryByRole("textbox")).toBeNull();
     });
+
+    // Regression: issue #86 "Minus/Plus Button redesign" - pressing ± must not close the
+    // correction field or lose the typed value
+    it("keeps the correction field open and focused when toggling the sign", () => {
+        render(<PlayerHistoryModal {...baseProps} canEditOthers onUpdateScore={vi.fn()}/>);
+        fireEvent.click(screen.getAllByRole("button", {name: "Edit"})[1]);
+        const input = screen.getByDisplayValue("20") as HTMLInputElement;
+        const toggle = screen.getByRole("button", {name: "Toggle minus"});
+
+        expect(fireEvent.mouseDown(toggle)).toBe(false);
+        fireEvent.click(toggle);
+
+        expect(input.value).toBe("-20");
+        expect(document.activeElement).toBe(input);
+        fireEvent.change(input, {target: {value: "-20-"}});
+        expect(input.value).toBe("-20");
+    });
 });

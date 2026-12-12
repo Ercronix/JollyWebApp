@@ -4,7 +4,8 @@ import { Button } from "@/presentation/components/Button";
 import { Input } from "@/presentation/components/input";
 import { Text } from "@/presentation/components/Text";
 import type { Player } from "@/types";
-import { isScoreInput, parseScore, toggleSign, validateScore } from "@/core/scores";
+import { parseScore, sanitizeScoreInput, validateScore } from "@/core/scores";
+import { SignToggleButton } from "@/presentation/components/SignToggleButton";
 import { useToast } from "@/presentation/components/Toast/useToast";
 
 interface AdminPanelProps {
@@ -39,8 +40,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         }
     };
 
-    const handleScoreInput = (userId: string, value: string) => {
-        if (isScoreInput(value)) {
+    const handleScoreInput = (userId: string, input: string) => {
+        const value = sanitizeScoreInput(input);
+        if (value !== null) {
             setPlayerScores(prev => ({ ...prev, [userId]: value }));
         }
     };
@@ -150,6 +152,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 {!player.hasSubmitted && (
                                     <div className="flex items-center gap-2 pb-1.5 pt-1">
                                         <Input
+                                            id={`admin-score-${player.userId}`}
                                             type="text"
                                             value={playerScores[player.userId] || ''}
                                             onChange={(e) => handleScoreInput(player.userId, e.target.value)}
@@ -160,14 +163,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                             aria-label={`Score for ${player.name}`}
                                             className="flex-1 min-w-0 h-11 text-center"
                                         />
-                                        <button
-                                            type="button"
-                                            aria-label="Toggle minus"
-                                            onClick={() => handleScoreInput(player.userId, toggleSign(playerScores[player.userId] || ''))}
-                                            className="w-11 h-11 flex-none rounded-xl border border-line-strong text-fg text-xl font-bold"
-                                        >
-                                            ±
-                                        </button>
+                                        <SignToggleButton
+                                            value={playerScores[player.userId] || ''}
+                                            inputId={`admin-score-${player.userId}`}
+                                            onToggle={(value) => handleScoreInput(player.userId, value)}
+                                            className="w-11 h-11 rounded-xl text-xl"
+                                        />
                                         <Button
                                             size="sm"
                                             colorscheme="accent"

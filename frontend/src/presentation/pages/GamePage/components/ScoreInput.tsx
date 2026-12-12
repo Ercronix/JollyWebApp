@@ -1,5 +1,6 @@
 import React, {useId} from "react";
-import {toggleSign} from "@/core/scores";
+import {sanitizeScoreInput} from "@/core/scores";
+import {SignToggleButton} from "@/presentation/components/SignToggleButton";
 
 interface ScoreInputProps {
     tempScore: string;
@@ -48,10 +49,8 @@ export const ScoreInput: React.FC<ScoreInputProps> = ({
         <form onSubmit={handleSubmit} className="flex flex-col gap-2">
             <label htmlFor={inputId} className="text-[13px] text-fg-muted">Your score, round {roundNumber}</label>
             <div className="flex gap-2">
-                <button type="button" aria-label="Toggle minus" onClick={() => onScoreInput(toggleSign(tempScore))}
-                        className={`${squareButton} text-2xl font-bold`}>
-                    ±
-                </button>
+                <SignToggleButton value={tempScore} inputId={inputId} onToggle={onScoreInput}
+                                  className="w-12 h-[52px] rounded-[14px] bg-surface hover:bg-surface-2 text-2xl"/>
                 <input
                     id={inputId}
                     type="text"
@@ -59,7 +58,10 @@ export const ScoreInput: React.FC<ScoreInputProps> = ({
                     enterKeyHint="send"
                     autoComplete="off"
                     value={tempScore}
-                    onChange={(e) => onScoreInput(e.target.value)}
+                    onChange={(e) => {
+                        const value = sanitizeScoreInput(e.target.value);
+                        if (value !== null) onScoreInput(value);
+                    }}
                     placeholder="0"
                     aria-invalid={!!scoreError}
                     className="flex-1 min-w-0 h-[52px] rounded-[14px] border-[1.5px] border-accent bg-ground text-fg text-2xl font-extrabold text-center placeholder-fg-muted/60 focus:outline-none focus:ring-2 focus:ring-accent/30"
