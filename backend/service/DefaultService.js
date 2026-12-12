@@ -146,6 +146,17 @@ module.exports.archiveLobbyPOST = async function(user, lobbyId) {
 };
 
 /**
+ * Unarchive a lobby and rejoin its unfinished game
+ */
+module.exports.resumeLobbyPOST = async function(user, lobbyId) {
+    try {
+        return await LobbiesService.resumeLobby(lobbyId, user.id, user.username);
+    } catch (error) {
+        throw httpError(error, 500);
+    }
+};
+
+/**
  * Leave a lobby
  */
 module.exports.leaveLobbyPOST = async function(user, lobbyId) {
