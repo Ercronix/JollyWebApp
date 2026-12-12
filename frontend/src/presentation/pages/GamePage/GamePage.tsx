@@ -38,7 +38,7 @@ import {AdminPanel} from "@/presentation/components/AdminPanel";
 import {Sheet} from "@/presentation/components/Sheet";
 import {useAutoAdvance, useAutoAdvanceSetting} from "@/core/hooks/useAutoAdvance";
 import {useRefetchOnReturn} from "@/core/hooks/useRefetchOnReturn";
-import {isScoreInput, parseScore, validateScore, validateWinCondition} from "@/core/scores";
+import {DEFAULT_WIN_CONDITION, isScoreInput, parseScore, validateScore, validateWinCondition} from "@/core/scores";
 import {useToast} from "@/presentation/components/Toast/useToast";
 import {DeleteConfirmationModal} from "@/presentation/components/DeleteConfirmationModal";
 import {logger} from "@/utils/logger";
@@ -161,7 +161,7 @@ export function GamePage() {
     }, [gameId, historyPlayerId, currentUser?.id, updateHistoryScoreMutation, updateHistoryScoreForPlayerMutation]);
 
     const handleWinConditionEdit = useCallback(() => {
-        setTempWinCondition(game?.winCondition?.toString() || '1000');
+        setTempWinCondition((game?.winCondition || DEFAULT_WIN_CONDITION).toString());
         setEditingWinCondition(true);
     }, [game?.winCondition]);
 

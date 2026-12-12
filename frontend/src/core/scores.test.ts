@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {isScoreInput, parseScore, toggleSign, validateScore, validateWinCondition} from "./scores";
+import {DEFAULT_WIN_CONDITION, isScoreInput, parseScore, toggleSign, validateScore, validateWinCondition} from "./scores";
 
 describe("isScoreInput", () => {
     it.each(["", "-", "5", "-25", "120"])("allows %j while typing", (value) => {
@@ -37,6 +37,14 @@ describe("validateScore", () => {
     // The backend rejects anything beyond ±100000
     it("rejects scores beyond the server limit", () => {
         expect(validateScore(100005)).toBe("Score must be between -100000 and 100000");
+    });
+});
+
+describe("DEFAULT_WIN_CONDITION", () => {
+    // Issue #93: the default win condition is 1500
+    it("is 1500 and valid", () => {
+        expect(DEFAULT_WIN_CONDITION).toBe(1500);
+        expect(validateWinCondition(DEFAULT_WIN_CONDITION)).toBeNull();
     });
 });
 
