@@ -64,6 +64,12 @@ module.exports = {
             .catch(e => sendError(res, e));
     },
 
+    resumeLobbyPOST(req, res) {
+        Default.resumeLobbyPOST(req.user, req.params.lobbyId)
+            .then(r => utils.writeJson(res, r))
+            .catch(e => sendError(res, e));
+    },
+
     leaveLobbyPOST(req, res) {
         Default.leaveLobbyPOST(req.user, req.params.lobbyId)
             .then(() => res.sendStatus(204))

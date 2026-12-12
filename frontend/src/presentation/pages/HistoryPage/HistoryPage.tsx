@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useLobbyHistory, useGameState, useDeleteLobby } from "@/core/api/hooks";
+import { useLobbyHistory, useGameState, useDeleteLobby, useResumeLobby } from "@/core/api/hooks";
 import { DeleteConfirmationModal } from "@/presentation/components/DeleteConfirmationModal";
 import { GameCharts } from "@/presentation/pages/GamePage/components/GameCharts";
 import { UserModel } from "@/core/models/UserModel";
@@ -14,6 +14,7 @@ export function HistoryPage() {
     const navigate = useNavigate();
     const { data: lobbies = [], isLoading } = useLobbyHistory();
     const deleteLobbyMutation = useDeleteLobby();
+    const resumeLobbyMutation = useResumeLobby();
     const [currentUser] = useState(() => UserModel.getInstance().getCurrentUser());
     const toast = useToast();
     const [deleteConfirmation, setDeleteConfirmation] = useState<{ show: boolean; lobby: Lobby | null }>({
@@ -34,6 +35,27 @@ export function HistoryPage() {
         } catch (error) {
             logger.error('Failed to delete lobby:', error);
             toast.error(error instanceof Error ? error.message : 'Failed to delete lobby');
+        }
+    };
+
+    const handleResumeLobby = async (lobby: Lobby) => {
+        try {
+            const { lobby: resumed } = await resumeLobbyMutation.mutateAsync({ lobbyId: lobby.id });
+            const gameId = resumed.gameId ?? lobby.gameId;
+            if (!gameId) return;
+            toast.success(`Back in "${lobby.name}"`);
+            await navigate({
+                to: "/Game",
+                search: {
+                    gameId,
+                    lobbyName: resumed.name ?? lobby.name,
+                    lobbyId: lobby.id,
+                    accessCode: resumed.accessCode ?? lobby.accessCode,
+                },
+            });
+        } catch (error) {
+            logger.error('Failed to resume game:', error);
+            toast.error(error instanceof Error ? error.message : 'Failed to resume game');
         }
     };
 
@@ -104,6 +126,8 @@ export function HistoryPage() {
                                 key={lobby.id}
                                 lobby={lobby}
                                 onDelete={handleDeleteLobby}
+                                onResume={handleResumeLobby}
+                                isResuming={resumeLobbyMutation.isPending}
                             />
                         ))}
                     </div>
@@ -116,9 +140,11 @@ export function HistoryPage() {
 interface LobbyCardProps {
     lobby: Lobby;
     onDelete: (lobby: Lobby) => void;
+    onResume?: (lobby: Lobby) => void;
+    isResuming?: boolean;
 }
 
-export function LobbyCard({ lobby, onDelete }: LobbyCardProps) {
+export function LobbyCard({ lobby, onDelete, onResume, isResuming = false }: LobbyCardProps) {
     const [isExpanded, setIsExpanded] = useState(false);
     const [expandedPlayer, setExpandedPlayer] = useState<string | null>(null);
 
@@ -291,6 +317,18 @@ export function LobbyCard({ lobby, onDelete }: LobbyCardProps) {
                                     <span className="text-fg">{game.players.length}</span>
                                 </div>
                             </div>
+
+                            {/* Issue #88: bring an unfinished game back, also after it was archived */}
+                            {!isFinished && lobby.canResume && onResume && (
+                                <button
+                                    type="button"
+                                    onClick={() => onResume(lobby)}
+                                    disabled={isResuming}
+                                    className="w-full min-h-11 rounded-xl bg-accent/[0.12] hover:bg-accent/20 border border-accent/40 text-accent text-sm font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent"
+                                >
+                                    {isResuming ? 'Resuming...' : 'Continue game'}
+                                </button>
+                            )}
 
                             <button
                                 type="button"

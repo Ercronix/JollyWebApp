@@ -36,3 +36,26 @@ describe("LobbyCard", () => {
         expect(Array.from(legend.querySelectorAll("li")).map(li => li.textContent)).toEqual(["♠ Anna", "♥ Bob"]);
     });
 });
+
+// Regression: issue #88 "Aus der History weiterspielen": an unfinished game in the history could not be reached
+describe("LobbyCard resume", () => {
+    const expand = (shown: Lobby, onResume = vi.fn()) => {
+        render(<LobbyCard lobby={shown} onDelete={vi.fn()} onResume={onResume}/>);
+        fireEvent.click(screen.getByRole("button", {name: /Friday/}));
+        return onResume;
+    };
+
+    it("offers to continue an unfinished game the user played in", () => {
+        const onResume = expand({...lobby, archived: true, canResume: true});
+
+        fireEvent.click(screen.getByRole("button", {name: "Continue game"}));
+
+        expect(onResume).toHaveBeenCalledWith(expect.objectContaining({id: "l1"}));
+    });
+
+    it("does not offer it to users who never played in the game", () => {
+        expand({...lobby, canResume: false});
+
+        expect(screen.queryByRole("button", {name: "Continue game"})).toBeNull();
+    });
+});
