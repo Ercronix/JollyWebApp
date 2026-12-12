@@ -1,5 +1,6 @@
 // Score rules shared by every score input. Keep in sync with backend/service/DefaultService.js.
 export const MAX_SCORE = 100000;
+export const DEFAULT_WIN_CONDITION = 1500;
 export const MIN_WIN_CONDITION = 100;
 export const MAX_WIN_CONDITION = 10000;
 

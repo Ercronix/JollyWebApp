@@ -38,7 +38,7 @@ import {AdminPanel} from "@/presentation/components/AdminPanel";
 import {Sheet} from "@/presentation/components/Sheet";
 import {useAutoAdvance, useAutoAdvanceSetting} from "@/core/hooks/useAutoAdvance";
 import {useRefetchOnReturn} from "@/core/hooks/useRefetchOnReturn";
-import {isScoreInput, parseScore, validateScore, validateWinCondition} from "@/core/scores";
+import {DEFAULT_WIN_CONDITION, isScoreInput, parseScore, validateScore, validateWinCondition} from "@/core/scores";
 import {useToast} from "@/presentation/components/Toast/useToast";
 import {DeleteConfirmationModal} from "@/presentation/components/DeleteConfirmationModal";
 import {logger} from "@/utils/logger";
@@ -161,7 +161,7 @@ export function GamePage() {
     }, [gameId, historyPlayerId, currentUser?.id, updateHistoryScoreMutation, updateHistoryScoreForPlayerMutation]);
 
     const handleWinConditionEdit = useCallback(() => {
-        setTempWinCondition(game?.winCondition?.toString() || '1000');
+        setTempWinCondition((game?.winCondition || DEFAULT_WIN_CONDITION).toString());
         setEditingWinCondition(true);
     }, [game?.winCondition]);
 
@@ -469,7 +469,7 @@ export function GamePage() {
                     {!editingWinCondition ? (
                         <button type="button" onClick={handleWinConditionEdit} disabled={allPlayersSubmitted} className={settingRow}>
                             <span>Win condition</span>
-                            <span className="text-accent font-extrabold tabular-nums">{game.winCondition || 1000}</span>
+                            <span className="text-accent font-extrabold tabular-nums">{game.winCondition || DEFAULT_WIN_CONDITION}</span>
                         </button>
                     ) : (
                         <div className="p-3 rounded-xl bg-surface-2 space-y-2">
@@ -481,7 +481,7 @@ export function GamePage() {
                                     inputMode="numeric"
                                     value={tempWinCondition}
                                     onChange={(e) => setTempWinCondition(e.target.value)}
-                                    placeholder="1000"
+                                    placeholder={String(DEFAULT_WIN_CONDITION)}
                                     min="100"
                                     max="10000"
                                     step="50"
