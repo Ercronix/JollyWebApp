@@ -193,6 +193,14 @@ export class ApiClient {
         )
     }
 
+    // Unarchives the lobby and puts the user back in its unfinished game
+    static async resumeLobby(lobbyId: string): Promise<JoinLobbyResponse> {
+        return this.request<JoinLobbyResponse>(
+            `/api/lobbies/${lobbyId}/resume`,
+            { method: 'POST' }
+        );
+    }
+
     // Game endpoints
     static async getGameState(gameId: string): Promise<Game> {
         return this.request<Game>(`/api/games/${gameId}`, { method: 'GET' });
