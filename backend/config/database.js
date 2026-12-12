@@ -6,7 +6,7 @@ const connectDB = async () => {
         const mongoUri = process.env.MONGODB_URI;
 
         if (!mongoUri) {
-            throw new Error('MONGODB_URI environment variable is not set. Check your .env.development file.');
+            throw new Error('MONGODB_URI environment variable is not set. Set it in backend/.env (see backend/.env.example) or the environment.');
         }
 
         const conn = await mongoose.connect(mongoUri);
