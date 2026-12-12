@@ -106,6 +106,22 @@ describe("deriveGameState", () => {
         expect(deriveGameState(game([player("a")], {isFinished: true, winner: "a"}), "a").isEditable).toBe(false);
         expect(deriveGameState(undefined, "a").isEditable).toBe(false);
     });
+
+    // Issue #89: after a win, players can raise the win condition and keep playing
+    it("lets players continue a won game that is not archived", () => {
+        const won = {isFinished: true, winner: "a"};
+
+        expect(deriveGameState(game([player("a"), player("b")], won), "b").canContinue).toBe(true);
+        expect(deriveGameState(game([player("a")]), "a").canContinue).toBe(false);
+        expect(deriveGameState(game([player("a")], {...won, archived: true}), "a").canContinue).toBe(false);
+        expect(deriveGameState(game([player("a")], {isFinished: true, winner: null}), "a").canContinue).toBe(false);
+        // Viewers who aren't playing, and guests' devices, can't
+        expect(deriveGameState(game([player("a")], won), "x").canContinue).toBe(false);
+        expect(deriveGameState(game([player("a"), player("t", {isTemporary: true})], won), "t").canContinue).toBe(false);
+        expect(deriveGameState(game([player("a"), player("b", {hasLeft: true})], won), "b").canContinue).toBe(false);
+        // Nothing is left to raise the goal to
+        expect(deriveGameState(game([player("a", {totalScore: 10000})], won), "a").canContinue).toBe(false);
+    });
 });
 
 // Issue #50: the admin should be able to edit the past scores of the players they added
