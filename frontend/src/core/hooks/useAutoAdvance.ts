@@ -33,3 +33,11 @@ export function useAutoAdvance({enabled, ready, onAdvance, delayMs = 1500}: Opti
 export function useAutoAdvanceSetting(gameId: string | undefined) {
     return useStoredFlag(`autoAdvance:${gameId}`, true);
 }
+
+/**
+ * Whether rounds advance on their own. Never in admin mode: the admin enters the scores and
+ * may still correct them once everyone has submitted, so they start the next round manually.
+ */
+export function isAutoAdvanceActive({setting, isAdminMode}: {setting: boolean; isAdminMode: boolean}) {
+    return setting && !isAdminMode;
+}

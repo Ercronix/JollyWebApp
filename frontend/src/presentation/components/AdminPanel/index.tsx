@@ -6,6 +6,7 @@ import { Text } from "@/presentation/components/Text";
 import type { Player } from "@/types";
 import { isScoreInput, parseScore, toggleSign, validateScore } from "@/core/scores";
 import { useToast } from "@/presentation/components/Toast/useToast";
+import { CurrentRoundScoreEditor } from "./CurrentRoundScoreEditor";
 
 interface AdminPanelProps {
     isAdminMode: boolean;
@@ -13,6 +14,8 @@ interface AdminPanelProps {
     onAddPlayer: (name: string) => void;
     onRemovePlayer: (userId: string) => void;
     onSubmitScoreForPlayer: (userId: string, score: number) => void;
+    /** Corrects a score the player already submitted this round */
+    onCorrectScoreForPlayer: (userId: string, score: number) => void;
     currentRound: number;
     isFinished: boolean;
 }
@@ -23,6 +26,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                                           onAddPlayer,
                                                           onRemovePlayer,
                                                           onSubmitScoreForPlayer,
+                                                          onCorrectScoreForPlayer,
                                                           currentRound,
                                                           isFinished,
                                                       }) => {
@@ -30,6 +34,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const [newPlayerName, setNewPlayerName] = useState("");
     const [playerScores, setPlayerScores] = useState<Record<string, string>>({});
     const [showAddPlayer, setShowAddPlayer] = useState(false);
+    const [correctingPlayerId, setCorrectingPlayerId] = useState<string | null>(null);
 
     const handleAddPlayer = () => {
         if (newPlayerName.trim()) {
@@ -72,7 +77,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     Admin Controls
                 </Text>
                 <Text size="sm" className="block text-fg-muted mt-0.5">
-                    Click on a player to correct their past scores.
+                    Tap a submitted score to correct it. Tap a player to correct their past scores.
                 </Text>
             </div>
 
@@ -130,10 +135,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 <div className="flex items-center justify-between gap-3">
                                     <Text className="text-fg font-bold flex-1">
                                         {player.name}
-                                        {player.hasSubmitted && (
-                                            <span className="ml-2 text-good">
+                                        {player.hasSubmitted && correctingPlayerId !== player.userId && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setCorrectingPlayerId(player.userId)}
+                                                aria-label={`Edit ${player.name}'s score`}
+                                                className="ml-2 px-1.5 rounded-lg text-good underline decoration-dotted underline-offset-4 hover:bg-white/5"
+                                            >
                                                 ✓ {player.currentRoundScore}
-                                            </span>
+                                            </button>
                                         )}
                                     </Text>
                                     <button
@@ -146,6 +156,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                         </svg>
                                     </button>
                                 </div>
+
+                                {player.hasSubmitted && correctingPlayerId === player.userId && (
+                                    <CurrentRoundScoreEditor
+                                        player={player}
+                                        onSave={(score) => {
+                                            onCorrectScoreForPlayer(player.userId, score);
+                                            setCorrectingPlayerId(null);
+                                        }}
+                                        onCancel={() => setCorrectingPlayerId(null)}
+                                    />
+                                )}
 
                                 {!player.hasSubmitted && (
                                     <div className="flex items-center gap-2 pb-1.5 pt-1">
