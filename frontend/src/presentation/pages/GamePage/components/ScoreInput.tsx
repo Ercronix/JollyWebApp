@@ -1,5 +1,4 @@
 import React, {useId} from "react";
-import {toggleSign} from "@/core/scores";
 
 interface ScoreInputProps {
     tempScore: string;
@@ -48,10 +47,6 @@ export const ScoreInput: React.FC<ScoreInputProps> = ({
         <form onSubmit={handleSubmit} className="flex flex-col gap-2">
             <label htmlFor={inputId} className="text-[13px] text-fg-muted">Your score, round {roundNumber}</label>
             <div className="flex gap-2">
-                <button type="button" aria-label="Toggle minus" onClick={() => onScoreInput(toggleSign(tempScore))}
-                        className={`${squareButton} text-2xl font-bold`}>
-                    ±
-                </button>
                 <input
                     id={inputId}
                     type="text"

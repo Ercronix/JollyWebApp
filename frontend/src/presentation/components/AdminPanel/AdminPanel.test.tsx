@@ -32,4 +32,10 @@ describe("AdminPanel", () => {
         screen.getByText("Admin Controls");
         expect(screen.queryByRole("button", {name: /admin mode/i})).toBeNull();
     });
+
+    it("has no ± sign toggle next to a player's score input", () => {
+        renderPanel(true);
+        screen.getByLabelText("Score for Bob");
+        expect(screen.queryByRole("button", {name: "Toggle minus"})).toBeNull();
+    });
 });

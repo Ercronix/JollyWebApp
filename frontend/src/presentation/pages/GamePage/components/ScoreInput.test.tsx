@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from "vitest";
-import {fireEvent, render, screen} from "@testing-library/react";
+import {render, screen} from "@testing-library/react";
 import {ScoreInput} from "./ScoreInput";
 
 const props = {
@@ -14,12 +14,9 @@ describe("ScoreInput", () => {
         expect(screen.getByLabelText("Your score, round 3").getAttribute("inputmode")).toBe("numeric");
     });
 
-    it("flips the sign with the ± button", () => {
-        const onScoreInput = vi.fn();
-        render(<ScoreInput {...props} onScoreInput={onScoreInput}/>);
+    it("has no ± sign toggle button", () => {
+        render(<ScoreInput {...props}/>);
 
-        fireEvent.click(screen.getByRole("button", {name: "Toggle minus"}));
-
-        expect(onScoreInput).toHaveBeenCalledWith("-35");
+        expect(screen.queryByRole("button", {name: "Toggle minus"})).toBeNull();
     });
 });
