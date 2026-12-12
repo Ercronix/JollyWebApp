@@ -3,6 +3,7 @@ import type {RoundDurations} from '@/core/roundTimes';
 import {roundTimeStats} from '@/core/roundTimes';
 import {formatDuration} from '@/core/duration';
 import {axisLabel, minuteAxis} from './minuteAxis';
+import {Y_LABEL_GAP, yAxisPadding} from '../PlayerPointsChart/yAxisPadding';
 
 const MINUTE = 60_000;
 interface RoundTimesChartProps {
@@ -48,18 +49,20 @@ export function RoundTimesChart({durations}: RoundTimesChartProps) {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
     const width = isMobile ? 600 : 800;
     const height = isMobile ? 350 : 400;
+    const labelFontSize = isMobile ? 18 : 15;
+    const {step, max: maxY} = minuteAxis(Math.max(0, ...bars.map(b => b.ms)));
+    const minuteLabels: string[] = [];
+    for (let minutes = 0; minutes <= maxY; minutes += step) minuteLabels.push(axisLabel(minutes));
     const padding = {
         top: 40,
         right: isMobile ? 20 : 40,
         bottom: 60,
-        left: isMobile ? 50 : 60
+        left: yAxisPadding(minuteLabels, labelFontSize, isMobile ? 50 : 60)
     };
     const chartWidth = width - padding.left - padding.right;
     const chartHeight = height - padding.top - padding.bottom;
 
     /* ---------- Scales ---------- */
-    const {step, max: maxY} = minuteAxis(Math.max(0, ...bars.map(b => b.ms)));
-
     const scaleY = (ms: number) => padding.top + chartHeight - (ms / MINUTE / maxY) * chartHeight;
     const slot = chartWidth / Math.max(bars.length, 1);
     const barWidth = Math.max(slot * 0.6, 2);
@@ -115,10 +118,10 @@ export function RoundTimesChart({durations}: RoundTimesChartProps) {
                             strokeDasharray="3 3"
                         />
                         <text
-                            x={padding.left - 12}
+                            x={padding.left - Y_LABEL_GAP}
                             y={line.y + 5}
                             fill="#9aa39d"
-                            fontSize={isMobile ? "18" : "15"}
+                            fontSize={labelFontSize}
                             textAnchor="end"
                         >
                             {axisLabel(line.minutes)}
