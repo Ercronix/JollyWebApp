@@ -41,6 +41,20 @@ export function validateWinCondition(value: number): string | null {
 }
 
 /**
+ * For continuing a won game (issue #89): the new win condition must lie beyond everyone's score
+ */
+export function validateRaisedWinCondition(value: number, topScore: number): string | null {
+    const error = validateWinCondition(value);
+    if (error) {
+        return error;
+    }
+    if (value <= topScore) {
+        return `Win condition must be above the top score of ${topScore} to continue the game`;
+    }
+    return null;
+}
+
+/**
  * Flips the sign of a score input, for the ± button (mobile number keyboards have no minus key)
  */
 export function toggleSign(value: string): string {
