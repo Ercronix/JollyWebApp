@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {act, renderHook} from "@testing-library/react";
-import {useAutoAdvance, useAutoAdvanceSetting} from "./useAutoAdvance";
+import {isAutoAdvanceActive, useAutoAdvance, useAutoAdvanceSetting} from "./useAutoAdvance";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -71,5 +71,19 @@ describe("useAutoAdvanceSetting", () => {
 
         expect(renderHook(() => useAutoAdvanceSetting("game-1")).result.current[0]).toBe(false);
         expect(renderHook(() => useAutoAdvanceSetting("game-2")).result.current[0]).toBe(true);
+    });
+});
+
+// Issue #90 "Admin Mode verbesserung": the admin enters everyone's scores and must be able
+// to correct them before the round moves on, so admin mode advances rounds manually
+describe("isAutoAdvanceActive", () => {
+    it("follows the player's setting outside admin mode", () => {
+        expect(isAutoAdvanceActive({setting: true, isAdminMode: false})).toBe(true);
+        expect(isAutoAdvanceActive({setting: false, isAdminMode: false})).toBe(false);
+    });
+
+    it("is off in admin mode, whatever the setting", () => {
+        expect(isAutoAdvanceActive({setting: true, isAdminMode: true})).toBe(false);
+        expect(isAutoAdvanceActive({setting: false, isAdminMode: true})).toBe(false);
     });
 });

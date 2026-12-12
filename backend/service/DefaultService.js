@@ -440,7 +440,8 @@ module.exports.submitScoreForPlayerPOST = async function(user, body, gameId) {
 };
 
 /**
- * Correct a past round score of another player (admin mode)
+ * Correct a score of another player (admin mode): a past round, or the current round
+ * once the player has submitted for it
  */
 module.exports.updateHistoryScoreForPlayerPOST = async function(user, body, gameId) {
     try {
@@ -453,7 +454,7 @@ module.exports.updateHistoryScoreForPlayerPOST = async function(user, body, game
         validateHistoryEdit(roundIndex, newScore);
 
         await getGameForOwner(gameId, user);
-        const game = await GamesService.updateHistoryScore(gameId, playerId, roundIndex, newScore);
+        const game = await GamesService.updateHistoryScore(gameId, playerId, roundIndex, newScore, { allowCurrentRound: true });
         return GamesService.getGameResponse(game);
     } catch (error) {
         console.error('[UpdateHistoryScoreForPlayer] Error:', error.message);
