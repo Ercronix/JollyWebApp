@@ -157,3 +157,6 @@ node_modules/
 
 # MongoDB backups written by the mongo-backup service
 backups/
+
+# graphify knowledge graph output (rebuild with `graphify update .`)
+graphify-out/
