@@ -16,6 +16,11 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # @vitejs/plugin-react (6.3.1) only accepts oxc-transform-react <0.157.0,
+      # so newer versions make `npm ci` fail. Remove once plugin-react widens its range.
+      - dependency-name: "oxc-transform-react"
+        versions: [">=0.157.0"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -26,3 +31,7 @@ updates:
     directories: [/backend, /frontend]
     schedule:
       interval: monthly
+    ignore:
+      # Node majors are bumped by hand together with .nvmrc (used by CI), LTS only.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
