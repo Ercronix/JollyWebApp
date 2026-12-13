@@ -14,6 +14,15 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Storybook packages must share one version (addons peer-depend on the
+      # exact storybook major), so bump them together, majors included.
+      storybook:
+        patterns:
+          - "storybook"
+          - "@storybook/*"
+          - "storybook-*"
+          - "@chromatic-com/storybook"
+          - "eslint-plugin-storybook"
       minor-and-patch:
         update-types: [minor, patch]
     ignore:
