@@ -95,7 +95,8 @@ describe("GameCharts", () => {
         Object.defineProperty(scroller, "clientWidth", {value: 390});
 
         fireEvent.click(screen.getByRole("button", {name: "Round times"}));
-        scroller.scrollLeft = 390;
+        // The second page starts one page plus the gap in
+        scroller.scrollLeft = 390 + parseFloat(scroller.style.columnGap);
         fireEvent(scroller, new Event("scrollend"));
         scroller.scrollLeft = 0;
         fireEvent.scroll(scroller);
@@ -111,7 +112,8 @@ describe("GameCharts", () => {
         Object.defineProperty(scroller, "clientWidth", {value: 390});
 
         fireEvent.click(screen.getByRole("button", {name: "Round times"}));
-        scroller.scrollLeft = 390;
+        // The second page starts one page plus the gap in
+        scroller.scrollLeft = 390 + parseFloat(scroller.style.columnGap);
         fireEvent.scroll(scroller);
         scroller.scrollLeft = 0;
         fireEvent.scroll(scroller);
@@ -130,5 +132,34 @@ describe("GameCharts", () => {
         fireEvent.scroll(scroller);
 
         expect(screen.getByRole("button", {name: "Round times"}).getAttribute("aria-current")).toBe("true");
+    });
+
+    // Regression: issue #92 while swiping, two charts touched with no gap between them
+    it("keeps a gap between the pages and scrolls past it on clicking a dot", () => {
+        const scrollTo = vi.fn();
+        HTMLElement.prototype.scrollTo = scrollTo;
+        const {container} = render(<GameCharts game={game}/>);
+        const scroller = container.querySelector(".snap-x") as HTMLElement;
+        Object.defineProperty(scroller, "clientWidth", {value: 390});
+        const gap = parseFloat(scroller.style.columnGap);
+
+        expect(gap).toBeGreaterThan(0);
+
+        fireEvent.click(screen.getByRole("button", {name: "Points over time"}));
+
+        expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({left: 2 * (390 + gap)}));
+    });
+
+    it("finds the page from the scroll position with the gap", () => {
+        HTMLElement.prototype.scrollTo = vi.fn();
+        const {container} = render(<GameCharts game={game}/>);
+        const scroller = container.querySelector(".snap-x") as HTMLElement;
+        Object.defineProperty(scroller, "clientWidth", {value: 390});
+        const gap = parseFloat(scroller.style.columnGap);
+
+        scroller.scrollLeft = 2 * (390 + gap);
+        fireEvent.scroll(scroller);
+
+        expect(screen.getByRole("button", {name: "Points over time"}).getAttribute("aria-current")).toBe("true");
     });
 });

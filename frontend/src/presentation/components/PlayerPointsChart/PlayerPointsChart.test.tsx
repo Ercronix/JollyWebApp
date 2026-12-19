@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it} from "vitest";
 import {fireEvent, render, screen} from "@testing-library/react";
 import {PlayerPointsChart} from "./index";
 import type {Player} from "@/types";
@@ -58,5 +58,30 @@ describe("PlayerPointsChart", () => {
         fireEvent.mouseEnter(container.querySelectorAll("circle")[0]);
 
         expect(screen.getByText("Round 1")).toBeTruthy();
+    });
+});
+
+// Regression: issue #92 on phones the y-axis labels of scores in the thousands were cut off
+// at the chart's left edge
+describe("PlayerPointsChart on a phone", () => {
+    const originalWidth = window.innerWidth;
+    afterEach(() => {
+        Object.defineProperty(window, "innerWidth", {configurable: true, value: originalWidth});
+    });
+
+    it("leaves room for four-digit y-axis labels", () => {
+        Object.defineProperty(window, "innerWidth", {configurable: true, value: 390});
+        const {container} = render(<PlayerPointsChart currentRound={3} players={[
+            player("a", "Anna", [1100, 100]),
+            player("b", "Bob", [-300, -100]),
+        ]}/>);
+
+        const labels = Array.from(container.querySelectorAll('text[text-anchor="end"]'));
+        expect(labels.map(l => l.textContent)).toContain("1000");
+        for (const label of labels) {
+            const right = Number(label.getAttribute("x"));
+            const fontSize = Number(label.getAttribute("font-size"));
+            expect(right).toBeGreaterThanOrEqual(label.textContent!.length * fontSize * 0.6);
+        }
     });
 });

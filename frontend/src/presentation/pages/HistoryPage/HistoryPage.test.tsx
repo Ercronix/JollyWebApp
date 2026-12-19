@@ -35,4 +35,21 @@ describe("LobbyCard", () => {
         const legend = screen.getByRole("list", {name: "Players"});
         expect(Array.from(legend.querySelectorAll("li")).map(li => li.textContent)).toEqual(["♠ Anna", "♥ Bob"]);
     });
+
+    // Regression: issue #92 tapping a card left a square focus ring on its header, whose
+    // corners the rounded card cut off; the ring must follow the card's corners and only
+    // show for keyboard focus
+    it("rounds the header's focus ring like the card and shows it only for keyboard focus", () => {
+        render(<LobbyCard lobby={lobby} onDelete={vi.fn()}/>);
+        const header = screen.getByRole("button", {name: /Friday/});
+
+        expect(header.className).not.toMatch(/(^|\s)focus:ring/);
+        expect(header.className).toMatch(/focus-visible:ring/);
+        expect(header.className).toMatch(/(^|\s)rounded-\[15px\]/);
+
+        fireEvent.click(header);
+
+        // Expanded, the details continue below the header, so only its top corners are round
+        expect(header.className).toMatch(/rounded-b-none/);
+    });
 });

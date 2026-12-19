@@ -135,10 +135,10 @@ export function LobbyCard({ lobby, onDelete }: LobbyCardProps) {
 
     return (
         <div className="bg-surface border border-line text-fg rounded-2xl overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_8px_20px_rgba(0,0,0,0.25)] relative">
-            {/* Card Header */}
+            {/* Card Header: rounded like the card's inside (16px less its 1px border), so the card doesn't cut off the focus ring's corners */}
             <button
                 onClick={() => setIsExpanded(prev => !prev)}
-                className="w-full p-4 text-left focus:outline-none focus:ring-2 focus:ring-accent focus:ring-inset transition-all"
+                className={`w-full p-4 text-left rounded-[15px] ${isExpanded ? 'rounded-b-none' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset transition-all`}
             >
                 <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
