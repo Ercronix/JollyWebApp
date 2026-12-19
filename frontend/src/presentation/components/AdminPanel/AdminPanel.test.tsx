@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from "vitest";
-import {render, screen} from "@testing-library/react";
+import {fireEvent, render, screen} from "@testing-library/react";
 import {AdminPanel} from "./index";
 import {ToastContext} from "@/presentation/components/Toast/useToast";
 import type {Player} from "@/types";
@@ -31,5 +31,36 @@ describe("AdminPanel", () => {
         renderPanel(true);
         screen.getByText("Admin Controls");
         expect(screen.queryByRole("button", {name: /admin mode/i})).toBeNull();
+    });
+
+    // Regression: issue #86 "Minus/Plus Button redesign" - pressing ± closed the score
+    // field, so the admin had to type the points first and toggle the sign afterwards
+    it("keeps the score field open and focused when toggling the sign", () => {
+        renderPanel(true);
+        const input = screen.getByLabelText("Score for Bob") as HTMLInputElement;
+        const toggle = screen.getByRole("button", {name: "Toggle minus"});
+        input.focus();
+
+        expect(fireEvent.mouseDown(toggle)).toBe(false);
+        fireEvent.click(toggle);
+        expect(input.value).toBe("-");
+        expect(document.activeElement).toBe(input);
+
+        fireEvent.change(input, {target: {value: "-40"}});
+        fireEvent.click(toggle);
+        expect(input.value).toBe("40");
+        fireEvent.click(toggle);
+        expect(input.value).toBe("-40");
+        expect(document.activeElement).toBe(input);
+    });
+
+    it("accepts a minus typed directly in the score field", () => {
+        renderPanel(true);
+        const input = screen.getByLabelText("Score for Bob") as HTMLInputElement;
+
+        fireEvent.change(input, {target: {value: "40-"}});
+        expect(input.value).toBe("-40");
+        fireEvent.change(input, {target: {value: "--40"}});
+        expect(input.value).toBe("-40");
     });
 });

@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {isScoreInput, parseScore, toggleSign, validateScore, validateWinCondition} from "./scores";
+import {isScoreInput, parseScore, sanitizeScoreInput, toggleSign, validateScore, validateWinCondition} from "./scores";
 
 describe("isScoreInput", () => {
     it.each(["", "-", "5", "-25", "120"])("allows %j while typing", (value) => {
@@ -54,5 +54,21 @@ describe("validateWinCondition", () => {
 describe("toggleSign", () => {
     it.each([["35", "-35"], ["-35", "35"], ["", "-"], ["-", ""]])("turns %j into %j", (value, expected) => {
         expect(toggleSign(value)).toBe(expected);
+    });
+});
+
+// Regression: issue #86 "Minus/Plus Button redesign" - typing the minus directly in the
+// input must work too, with at most one leading minus
+describe("sanitizeScoreInput", () => {
+    it.each([
+        ["", ""], ["-", "-"], ["40", "40"], ["-40", "-40"],
+        ["--40", "-40"], ["40-", "-40"], ["-40-", "-40"], ["4-0", "-40"],
+        ["\u221240", "-40"], ["\u201340", "-40"],
+    ])("turns %j into %j", (value, expected) => {
+        expect(sanitizeScoreInput(value)).toBe(expected);
+    });
+
+    it.each(["a", "1.5", " 5", "1e3", "+5"])("rejects %j", (value) => {
+        expect(sanitizeScoreInput(value)).toBeNull();
     });
 });

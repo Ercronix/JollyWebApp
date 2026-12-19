@@ -4,7 +4,8 @@ import { Button } from "@/presentation/components/Button";
 import { Text } from "@/presentation/components/Text";
 import { Input } from "@/presentation/components/input";
 import type { Player } from "@/types";
-import { isScoreInput, parseScore, toggleSign, validateScore } from "@/core/scores";
+import { parseScore, sanitizeScoreInput, validateScore } from "@/core/scores";
+import { SignToggleButton } from "@/presentation/components/SignToggleButton";
 import { Sheet } from "@/presentation/components/Sheet";
 import { logger } from "@/utils/logger";
 
@@ -78,8 +79,9 @@ export function PlayerHistoryModal({
         }
     };
 
-    const handleInputChange = (value: string) => {
-        if (isScoreInput(value)) {
+    const handleInputChange = (input: string) => {
+        const value = sanitizeScoreInput(input);
+        if (value !== null) {
             setEditValue(value);
             setError("");
         }
@@ -123,14 +125,12 @@ export function PlayerHistoryModal({
                                                 className="flex-1 min-w-0 h-12 text-center text-xl font-extrabold border-[1.5px] border-accent"
                                                 autoFocus
                                             />
-                                            <button
-                                                type="button"
-                                                aria-label="Toggle minus"
-                                                onClick={() => handleInputChange(toggleSign(editValue))}
-                                                className="w-12 h-12 flex-none rounded-xl border border-line-strong text-fg text-xl font-bold"
-                                            >
-                                                ±
-                                            </button>
+                                            <SignToggleButton
+                                                value={editValue}
+                                                inputId={inputId}
+                                                onToggle={handleInputChange}
+                                                className="w-12 h-12 rounded-xl text-xl"
+                                            />
                                             <Button size="md" colorscheme="subtle" variant="outline" className="h-12"
                                                     onClick={handleCancelEdit} disabled={isSubmitting}>
                                                 Cancel

@@ -11,6 +11,18 @@ export function isScoreInput(value: string): boolean {
 }
 
 /**
+ * Cleans up a typed score input: any minus (also the typographic ones some keyboards insert)
+ * makes the value negative, so the result has at most one, leading minus.
+ * Returns null when the value contains anything else than digits and minus signs.
+ */
+export function sanitizeScoreInput(value: string): string | null {
+    const normalized = value.replace(/[\u2212\u2013\u2014]/g, "-");
+    if (!/^[\d-]*$/.test(normalized)) return null;
+    const digits = normalized.replace(/-/g, "");
+    return normalized.includes("-") ? `-${digits}` : digits;
+}
+
+/**
  * Parses a score input; NaN when it isn't a number yet (e.g. "" or "-")
  */
 export function parseScore(value: string): number {
