@@ -353,6 +353,68 @@ describe('player management', () => {
         expect((await player(bob)).totalScore).toBe(30);
     });
 
+    describe('removing a temporary player', () => {
+        let temp;
+
+        const tempPlayer = async () => (await game()).players.find(p => p.userId === temp.userId);
+        const addTemp = async (name) =>
+            (await alice.post(`/api/games/${gameId}/addPlayer`, { playerName: name }).expect(200))
+                .body.players.find(p => p.name.toLowerCase() === name.toLowerCase());
+        const playRoundWithTemp = async (tempScore, scores) => {
+            await alice.post(`/api/games/${gameId}/submitScoreForPlayer`, { playerId: temp.userId, score: tempScore }).expect(200);
+            return playRound(scores);
+        };
+
+        beforeEach(async () => {
+            temp = await addTemp('Grandma');
+        });
+
+        // Regression: issue #87 removing a temporary player who already scored in admin mode
+        // deleted them, so they vanished from the chart and from the history
+        it('keeps the scores of a removed temporary player who already played', async () => {
+            await playRoundWithTemp(30, [[alice, 10], [bob, 20]]);
+
+            await alice.post(`/api/games/${gameId}/removePlayer`, { playerId: temp.userId }).expect(200);
+
+            expect(await tempPlayer()).toEqual(expect.objectContaining({ totalScore: 30, pointsHistory: [30], hasLeft: true }));
+            await playRound([[alice, 5], [bob, 5]]);
+            expect(await tempPlayer()).toEqual(expect.objectContaining({ totalScore: 30, pointsHistory: [30, 0] }));
+        });
+
+        // Regression: issue #87 the removed temporary player must stay in the finished game shown in the history
+        it('keeps a removed temporary player in the finished game', async () => {
+            await playRoundWithTemp(30, [[alice, 10], [bob, 20]]);
+            await alice.post(`/api/games/${gameId}/removePlayer`, { playerId: temp.userId }).expect(200);
+
+            await alice.post(`/api/games/${gameId}/submitWinCondition`, { winCondition: 100 }).expect(200);
+            await playRound([[alice, 100], [bob, 5]]);
+
+            const finished = await game();
+            expect(finished.isFinished).toBe(true);
+            expect(finished.players).toEqual(expect.arrayContaining([
+                expect.objectContaining({ name: 'Grandma', totalScore: 30, pointsHistory: [30, 0] })
+            ]));
+        });
+
+        it('still deletes a temporary player who has not played', async () => {
+            await alice.post(`/api/games/${gameId}/removePlayer`, { playerId: temp.userId }).expect(200);
+
+            expect(await tempPlayer()).toBeUndefined();
+        });
+
+        it('brings a removed temporary player back with their scores when re-added by name', async () => {
+            await playRoundWithTemp(30, [[alice, 10], [bob, 20]]);
+            await alice.post(`/api/games/${gameId}/removePlayer`, { playerId: temp.userId }).expect(200);
+            await playRound([[alice, 5], [bob, 5]]);
+
+            const back = await addTemp('grandma');
+
+            expect(back).toEqual(expect.objectContaining({ userId: temp.userId, totalScore: 30, pointsHistory: [30, 0], hasLeft: false }));
+            await playRoundWithTemp(15, [[alice, 5], [bob, 5]]);
+            expect((await tempPlayer()).totalScore).toBe(45);
+        });
+    });
+
     it('reorders players and makes the first one dealer', async () => {
         const res = await alice.post(`/api/games/${gameId}/reorderPlayers`, { fromIndex: 1, toIndex: 0 }).expect(200);
 
