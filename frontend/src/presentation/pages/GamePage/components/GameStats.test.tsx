@@ -10,4 +10,11 @@ describe("GameStats", () => {
         expect(screen.queryByText("Time")).toBeNull();
         expect(screen.getByText("Round")).toBeTruthy();
     });
+
+    // Issue #93: the default win condition is 1500
+    it("falls back to a goal of 1500 when the game has no win condition", () => {
+        render(<GameStats currentRound={1} winCondition={0} dealerName="Anna"/>);
+
+        expect(screen.getByText("1500")).toBeTruthy();
+    });
 });

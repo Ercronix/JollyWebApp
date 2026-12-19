@@ -152,6 +152,20 @@ describe('rounds', () => {
 });
 
 describe('ending the game', () => {
+    // Issue #93: the default win condition is 1500
+    it('starts a new game with a win condition of 1500', async () => {
+        expect((await game()).winCondition).toBe(1500);
+
+        const Game = requireApp('../models/Game');
+        expect(new Game().winCondition).toBe(1500);
+    });
+
+    it('does not end the game below the default win condition of 1500', async () => {
+        const res = await playRound([[alice, 1495], [bob, 0]]);
+
+        expect(res.game.isFinished).toBe(false);
+    });
+
     it('ends the game when a player reaches the win condition', async () => {
         await alice.post(`/api/games/${gameId}/submitWinCondition`, { winCondition: 100 }).expect(200);
 

@@ -2,6 +2,7 @@
 'use strict';
 
 const mongoose = require('mongoose');
+const config = require('../config');
 
 const playerSchema = new mongoose.Schema({
     name: {
@@ -80,7 +81,7 @@ const gameSchema = new mongoose.Schema({
     },
     winCondition: {
         type: Number,
-        default: 1000
+        default: config.game.pointsGoal
     }
 }, { timestamps: { createdAt: false } }); // updatedAt: when the game was last touched, for auto-archiving
 

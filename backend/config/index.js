@@ -23,7 +23,7 @@ module.exports = {
     trustProxy: process.env.TRUST_PROXY,
 
     game: {
-        pointsGoal: 1000,
+        pointsGoal: 1500,
         maxPlayers: 8,
         // Games nobody touched for this long are archived (or deleted, if unplayed)
         staleAfterHours: 72,

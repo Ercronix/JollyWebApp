@@ -1,4 +1,5 @@
 import React from "react";
+import {DEFAULT_WIN_CONDITION} from "@/core/scores";
 
 interface GameStatsProps {
     currentRound: number;
@@ -16,7 +17,7 @@ const Tile: React.FC<{ label: string; children: React.ReactNode; className?: str
 export const GameStats: React.FC<GameStatsProps> = ({currentRound, winCondition, dealerName}) => (
     <div className="grid grid-cols-3 gap-2 text-fg">
         <Tile label="Round">{currentRound}</Tile>
-        <Tile label="Goal" className="text-accent">{winCondition || 1000}</Tile>
+        <Tile label="Goal" className="text-accent">{winCondition || DEFAULT_WIN_CONDITION}</Tile>
         <Tile label="Dealer">{dealerName || "N/A"}</Tile>
     </div>
 );
