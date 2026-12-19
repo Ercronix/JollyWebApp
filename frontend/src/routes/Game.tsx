@@ -14,6 +14,7 @@ export const Route = createFileRoute('/Game')({
             gameId: (search.gameId as string) || undefined,
             lobbyName: (search.lobbyName as string) || undefined,
             lobbyId: (search.lobbyId as string) || undefined,
+            accessCode: (search.accessCode as string) || undefined,
         };
     },
     component: GamePage,

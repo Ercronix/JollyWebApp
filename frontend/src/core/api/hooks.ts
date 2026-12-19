@@ -160,6 +160,22 @@ export function useArchiveLobby(){
     })
 }
 
+export function useResumeLobby() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({ lobbyId }: { lobbyId: string }) =>
+            ApiClient.resumeLobby(lobbyId),
+        onSuccess: (data) => {
+            // Covers the open lobbies and the history
+            queryClient.invalidateQueries({ queryKey: queryKeys.lobbies });
+            if (data.lobby.gameId) {
+                queryClient.invalidateQueries({ queryKey: queryKeys.game(data.lobby.gameId) });
+            }
+        },
+    });
+}
+
 // Game hooks
 export function useGameState(gameId: string | undefined) {
     return useQuery({

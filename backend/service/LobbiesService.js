@@ -71,7 +71,25 @@ class LobbiesService {
 
         return lobbies
             .filter(lobby => this.canViewLobby(lobby, userId))
-            .map(lobby => ({ ...this.getLobbyResponse(lobby), archived: !!lobby.archived }));
+            .map(lobby => {
+                const canResume = this.canResumeLobby(lobby, userId);
+                return {
+                    ...this.getLobbyResponse(lobby),
+                    archived: !!lobby.archived,
+                    canResume,
+                    // Only participants see private lobbies here, and they need the code to bring others back
+                    ...(lobby.isPrivate && canResume && { accessCode: lobby.accessCode }),
+                };
+            });
+    }
+
+    /**
+     * Who may resume a lobby's game from the history: anyone who may archive it (its creator and
+     * current players) plus everyone who ever played in it, since the last player leaving archives it
+     */
+    canResumeLobby(lobby, userId) {
+        return this.canManageLobby(lobby, userId)
+            || (lobby.participants ?? []).some(id => id.toString() === userId.toString());
     }
 
     /**
@@ -308,6 +326,58 @@ class LobbiesService {
 
             lobby.archived = true;
             await lobby.save();
+        });
+    }
+
+    /**
+     * Brings an unfinished game back from the history: unarchives its lobby and puts the user back
+     * in it, as the admin if nobody else is left
+     */
+    async resumeLobby(lobbyId, userId, username) {
+        return this.queue.run(lobbyId, async () => {
+            const lobby = await Lobby.findById(lobbyId);
+            if (!lobby) {
+                throw { status: 404, message: 'Lobby not found' };
+            }
+            if (!this.canResumeLobby(lobby, userId)) {
+                throw { status: 403, message: 'Only players of this game can resume it' };
+            }
+
+            const game = lobby.gameId && await GamesService.getGameById(lobby.gameId);
+            if (!game) {
+                throw { status: 404, message: 'Game not found' };
+            }
+            if (game.isFinished) {
+                throw { status: 409, message: 'This game has already ended' };
+            }
+
+            // Pin the owner of an old lobby before the players change who it would be derived as
+            if (!lobby.ownerId) {
+                lobby.ownerId = this.getOwnerId(lobby);
+            }
+
+            if (!lobby.players.some(p => p.userId.toString() === userId.toString())) {
+                // The admin left with the last player, so whoever brings the game back runs it
+                if (lobby.players.length === 0) {
+                    lobby.ownerId = userId;
+                }
+                lobby.players.push({ userId, name: username });
+                lobby.playerCount = lobby.players.length;
+                if (!lobby.participants.some(id => id.toString() === userId.toString())) {
+                    lobby.participants.push(userId);
+                }
+            }
+            await GamesService.addPlayerToGame(lobby.gameId, userId, username);
+
+            lobby.archived = false;
+            // Counts as touching the lobby, so the stale check doesn't archive it again at once
+            lobby.updatedAt = new Date();
+            await lobby.save();
+
+            return {
+                lobby: { ...this.getLobbyResponse(lobby), accessCode: lobby.accessCode },
+                playerId: userId,
+            };
         });
     }
 

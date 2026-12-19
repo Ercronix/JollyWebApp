@@ -99,6 +99,18 @@ describe("ApiClient.request", () => {
         expect(JSON.parse(init.body)).toEqual({playerId: "p2", roundIndex: 1, newScore: 50});
     });
 
+    // Issue #88: continue an unfinished game from the history
+    it("posts a resume request for the lobby", async () => {
+        const fetchMock = mockFetch(200, {lobby: {id: "l1", gameId: "g1"}, playerId: "1"});
+
+        const result = await ApiClient.resumeLobby("l1");
+
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toMatch(/\/api\/lobbies\/l1\/resume$/);
+        expect(init.method).toBe("POST");
+        expect(result.lobby.gameId).toBe("g1");
+    });
+
     it("returns an empty object for 204 responses", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, {status: 204})));
 

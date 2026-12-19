@@ -7,6 +7,8 @@ export interface Lobby {
     archived?: boolean;
     isPrivate?: boolean;
     accessCode?: string;
+    // History only: whether the user played in this lobby and so may resume its game
+    canResume?: boolean;
 }
 
 export interface JoinLobbyResponse {

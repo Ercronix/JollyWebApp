@@ -11,6 +11,7 @@ router.post('/', Default.createLobbyPOST);
 router.post('/:lobbyId/join', Default.joinLobbyPOST);
 router.delete('/:lobbyId', Default.deleteLobbyDELETE);
 router.post('/:lobbyId/archive', Default.archiveLobbyPOST);
+router.post('/:lobbyId/resume', Default.resumeLobbyPOST);
 router.post('/:lobbyId/leave', Default.leaveLobbyPOST);
 router.get('/history', Default.listAllLobbiesGET);
 router.get('/code/:accessCode', Default.getLobbyByCodeGET);
