@@ -427,7 +427,12 @@ class GamesService {
         };
     }
 
-    async updateHistoryScore(gameId, playerId, roundIndex, newScore) {
+    /**
+     * Corrects a player's score for a past round. With allowCurrentRound (admin corrections),
+     * roundIndex may also name the current round, which changes the score the player already
+     * submitted for it before the round ends.
+     */
+    async updateHistoryScore(gameId, playerId, roundIndex, newScore, { allowCurrentRound = false } = {}) {
         return this.queueOperation(gameId, async () => {
             const game = await Game.findById(gameId);
             if (!game) {
@@ -443,16 +448,25 @@ class GamesService {
                 throw new Error('Player not found in game');
             }
 
-            if (!player.pointsHistory || roundIndex >= player.pointsHistory.length) {
+            const history = player.pointsHistory || [];
+            const isCurrentRound = allowCurrentRound && roundIndex === game.currentRound - 1
+                && history.length === roundIndex;
+            if (!isCurrentRound && roundIndex >= history.length) {
                 throw new Error('Invalid round index');
             }
 
-            const oldScore = player.pointsHistory[roundIndex];
-
-            player.pointsHistory[roundIndex] = newScore;
-
-            const scoreDifference = newScore - oldScore;
-            player.totalScore += scoreDifference;
+            let oldScore;
+            if (isCurrentRound) {
+                if (!player.hasSubmitted || player.hasLeft) {
+                    throw new Error('Player has not submitted a score this round');
+                }
+                oldScore = player.currentRoundScore;
+                player.currentRoundScore = newScore;
+            } else {
+                oldScore = player.pointsHistory[roundIndex];
+                player.pointsHistory[roundIndex] = newScore;
+                player.totalScore += newScore - oldScore;
+            }
 
             await game.save();
 

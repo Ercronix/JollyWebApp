@@ -254,6 +254,59 @@ describe('editing history', () => {
 
         await alice.post(`/api/games/${gameId}/updateHistoryScoreForPlayer`, { playerId: bob.user.id, ...body }).expect(400);
     });
+
+    // Issue #90 "Admin Mode verbesserung": the admin could only fix a mistyped score once
+    // the whole round was in, so a current-round score must be correctable right away
+    describe('current round (issue #90)', () => {
+        it('lets the admin correct a score already submitted in the current round', async () => {
+            await playRound([[alice, 10], [bob, 20]]);
+            await bob.post(`/api/games/${gameId}/submitScore`, { score: 30 }).expect(200);
+
+            const res = await alice.post(`/api/games/${gameId}/updateHistoryScoreForPlayer`, { playerId: bob.user.id, roundIndex: 1, newScore: -40 }).expect(200);
+
+            expect(res.body.players.find(p => p.userId === bob.user.id)).toMatchObject({ currentRoundScore: -40, hasSubmitted: true });
+            expect(await player(bob)).toMatchObject({ currentRoundScore: -40, hasSubmitted: true, totalScore: 20, pointsHistory: [20] });
+            expect(await player(alice)).toMatchObject({ hasSubmitted: false, currentRoundScore: 0 });
+        });
+
+        it('lets the admin correct their own and a temporary player\'s current-round score', async () => {
+            const temp = (await alice.post(`/api/games/${gameId}/addPlayer`, { playerName: 'Grandma' }).expect(200)).body
+                .players.find(p => p.name === 'Grandma');
+            await alice.post(`/api/games/${gameId}/submitScoreForPlayer`, { playerId: temp.userId, score: 15 }).expect(200);
+            await alice.post(`/api/games/${gameId}/submitScore`, { score: 10 }).expect(200);
+
+            await alice.post(`/api/games/${gameId}/updateHistoryScoreForPlayer`, { playerId: temp.userId, roundIndex: 0, newScore: 25 }).expect(200);
+            await alice.post(`/api/games/${gameId}/updateHistoryScoreForPlayer`, { playerId: alice.user.id, roundIndex: 0, newScore: 5 }).expect(200);
+
+            const { players } = await game();
+            expect(players.find(p => p.userId === temp.userId)).toMatchObject({ currentRoundScore: 25, hasSubmitted: true });
+            expect(players.find(p => p.userId === alice.user.id)).toMatchObject({ currentRoundScore: 5, hasSubmitted: true });
+        });
+
+        it('carries the corrected score into the history when the round ends', async () => {
+            await bob.post(`/api/games/${gameId}/submitScore`, { score: 30 }).expect(200);
+            await alice.post(`/api/games/${gameId}/updateHistoryScoreForPlayer`, { playerId: bob.user.id, roundIndex: 0, newScore: 35 }).expect(200);
+            await playRound([[alice, 10]]);
+
+            expect(await player(bob)).toMatchObject({ totalScore: 35, pointsHistory: [35] });
+        });
+
+        it('rejects correcting a current-round score that has not been submitted', async () => {
+            const res = await alice.post(`/api/games/${gameId}/updateHistoryScoreForPlayer`, { playerId: bob.user.id, roundIndex: 0, newScore: 10 }).expect(400);
+
+            expect(res.body.message).toBe('Player has not submitted a score this round');
+            expect(await player(bob)).toMatchObject({ hasSubmitted: false, currentRoundScore: 0 });
+        });
+
+        it('rejects non-admins correcting a current-round score', async () => {
+            await alice.post(`/api/games/${gameId}/submitScore`, { score: 10 }).expect(200);
+
+            await bob.post(`/api/games/${gameId}/updateHistoryScoreForPlayer`, { playerId: alice.user.id, roundIndex: 0, newScore: 50 }).expect(403);
+            await alice.post(`/api/games/${gameId}/updateHistoryScore`, { roundIndex: 0, newScore: 50 }).expect(400);
+
+            expect(await player(alice)).toMatchObject({ currentRoundScore: 10 });
+        });
+    });
 });
 
 describe('player management', () => {

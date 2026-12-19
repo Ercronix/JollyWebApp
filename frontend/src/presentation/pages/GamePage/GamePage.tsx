@@ -36,7 +36,7 @@ import {GameStats} from "./components/GameStats";
 import {GameCharts} from "./components/GameCharts";
 import {AdminPanel} from "@/presentation/components/AdminPanel";
 import {Sheet} from "@/presentation/components/Sheet";
-import {useAutoAdvance, useAutoAdvanceSetting} from "@/core/hooks/useAutoAdvance";
+import {isAutoAdvanceActive, useAutoAdvance, useAutoAdvanceSetting} from "@/core/hooks/useAutoAdvance";
 import {useRefetchOnReturn} from "@/core/hooks/useRefetchOnReturn";
 import {isScoreInput, parseScore, validateScore, validateWinCondition} from "@/core/scores";
 import {useToast} from "@/presentation/components/Toast/useToast";
@@ -134,8 +134,10 @@ export function GamePage() {
 
     const handleNextRound = useCallback(() => advanceRound({silent: false}), [advanceRound]);
 
+    // In admin mode the admin starts each round, so scores stay correctable until then (issue #90)
+    const autoAdvanceActive = isAutoAdvanceActive({setting: autoAdvance, isAdminMode: isOwner && isAdminMode});
     useAutoAdvance({
-        enabled: autoAdvance && !game?.isFinished,
+        enabled: autoAdvanceActive && !game?.isFinished,
         ready: allPlayersSubmitted,
         onAdvance: useCallback(() => void advanceRound({silent: true}), [advanceRound]),
     });
@@ -274,6 +276,17 @@ export function GamePage() {
         }
     }, [submitScoreForPlayerMutation, gameId, showError]);
 
+    const handleCorrectScoreForPlayer = useCallback(async (playerId: string, newScore: number) => {
+        if (!gameId || !game) return;
+
+        try {
+            await updateHistoryScoreForPlayerMutation.mutateAsync({gameId, playerId, roundIndex: game.currentRound - 1, newScore});
+            toast.success('Score corrected');
+        } catch (error) {
+            showError('Failed to correct score', error);
+        }
+    }, [updateHistoryScoreForPlayerMutation, gameId, game, toast, showError]);
+
     // Early returns AFTER all hooks
     if (!currentUser) {
         return <Navigate to="/"/>;
@@ -300,7 +313,7 @@ export function GamePage() {
     }
 
     const canSubmit = !game.isFinished && !hasCurrentUserSubmitted && !!currentUserPlayer && !showReorderMode;
-    const showNextRound = !game.isFinished && allPlayersSubmitted && !autoAdvance;
+    const showNextRound = !game.isFinished && allPlayersSubmitted && !autoAdvanceActive;
     const settingRow = "w-full min-h-12 flex items-center justify-between gap-3 px-4 rounded-xl bg-surface-2 hover:bg-[#2a3832] text-left text-fg text-[15px] font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 
     return (
@@ -330,6 +343,7 @@ export function GamePage() {
                         onAddPlayer={handleAddPlayer}
                         onRemovePlayer={handleRemovePlayer}
                         onSubmitScoreForPlayer={handleSubmitScoreForPlayer}
+                        onCorrectScoreForPlayer={handleCorrectScoreForPlayer}
                         currentRound={game.currentRound}
                         isFinished={game.isFinished}
                     />
@@ -444,13 +458,19 @@ export function GamePage() {
 
             <Sheet isOpen={showSettings && isEditable} onClose={() => setShowSettings(false)} title="Game settings">
                 <div className="flex flex-col gap-2">
-                    <label className={`${settingRow} cursor-pointer`}>
-                        <span>Auto-advance rounds</span>
+                    <label className={`${settingRow} ${isOwner && isAdminMode ? 'opacity-50' : 'cursor-pointer'}`}>
+                        <span>
+                            Auto-advance rounds
+                            {isOwner && isAdminMode && (
+                                <span className="block text-fg-muted text-xs font-normal">Off in admin mode</span>
+                            )}
+                        </span>
                         <input
                             type="checkbox"
-                            checked={autoAdvance}
+                            checked={autoAdvanceActive}
+                            disabled={isOwner && isAdminMode}
                             onChange={(e) => setAutoAdvance(e.target.checked)}
-                            className="w-5 h-5 accent-[#cdb27a] cursor-pointer"
+                            className="w-5 h-5 accent-[#cdb27a] cursor-pointer disabled:cursor-not-allowed"
                         />
                     </label>
 
