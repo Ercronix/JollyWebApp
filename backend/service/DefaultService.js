@@ -236,6 +236,7 @@ module.exports.getGameStateGET = async function (user, gameId) {
             ownerId: await LobbiesService.resolveOwnerId(lobby),
             // Real players still in the lobby (temporary players only exist in the game)
             lobbyPlayerIds: lobby.players.map(p => p.userId.toString()),
+            archived: !!lobby.archived,
         };
     } catch (error) {
         throw httpError(error, 500);
@@ -352,7 +353,14 @@ module.exports.submitWinConditionPOST = async function (user, body, gameId) {
             throw { status: 400, message: 'Win condition must be a whole number' };
         }
 
-        await getGameForPlayer(gameId, user);
+        const game = await getGameForPlayer(gameId, user);
+        if (game.isFinished) {
+            // Only a won game that is still in the lobby list can be continued (issue #89)
+            const lobby = await LobbiesService.getLobbyByGameId(game._id);
+            if (!lobby || lobby.archived) {
+                throw { status: 400, message: 'Game has been archived' };
+            }
+        }
         return await GamesService.submitWinCondition(gameId, winCondition);
     } catch (error) {
         throw httpError(error, 400);

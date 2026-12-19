@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
 import { app, loginAs, createLobbyWith, requireApp } from './helpers.mjs';
 
 const Lobby = requireApp('../models/Lobby');
+const EventService = requireApp('../service/EventService');
 
 let alice, bob, mallory, gameId;
 
@@ -192,20 +193,102 @@ describe('ending the game', () => {
         expect(await game()).toMatchObject({ isFinished: true, winner: alice.user.id });
     });
 
-    // Regression: issue #61 "win condition nach ende bearbeiten können" -
-    // the win condition could still be changed after the game had ended
-    it('rejects changing the win condition once the game has ended', async () => {
+    // Regression: issue #61 "win condition nach ende bearbeiten können" - the win condition could
+    // be changed after the game had ended, leaving a finished game with a goal nobody had reached.
+    // Issue #89 now allows raising it to continue the game, but a value that would still be a win
+    // (at or below the top score) must keep being rejected.
+    it.each([100, 120, 150])('rejects a win condition of %j that the winner has already reached', async (winCondition) => {
         await alice.post(`/api/games/${gameId}/submitWinCondition`, { winCondition: 100 }).expect(200);
-        await playRound([[alice, 100], [bob, 50]]);
+        await playRound([[alice, 150], [bob, 50]]);
 
-        const res = await bob.post(`/api/games/${gameId}/submitWinCondition`, { winCondition: 5000 }).expect(400);
+        const res = await bob.post(`/api/games/${gameId}/submitWinCondition`, { winCondition }).expect(400);
 
-        expect(res.body.message).toBe('Game has already ended');
+        expect(res.body.message).toBe('Win condition must be above the top score of 150 to continue the game');
         expect(await game()).toMatchObject({ isFinished: true, winner: alice.user.id, winCondition: 100 });
     });
 
     it.each([99, 10001, 150.5])('rejects win condition %j', async (winCondition) => {
         await alice.post(`/api/games/${gameId}/submitWinCondition`, { winCondition }).expect(400);
+    });
+});
+
+// Issue #89 "Win condition im Nachhinein anpassbar machen": after someone has won, players can
+// raise the win condition and keep playing
+describe('continuing after a win', () => {
+    let sendEvent;
+
+    beforeEach(async () => {
+        await alice.post(`/api/games/${gameId}/submitWinCondition`, { winCondition: 100 }).expect(200);
+        await playRound([[alice, 100], [bob, 50]]);
+        sendEvent = vi.spyOn(EventService, 'sendEvent');
+    });
+
+    afterEach(() => {
+        sendEvent.mockRestore();
+    });
+
+    it('reopens the game when the win condition is raised above the top score', async () => {
+        await bob.post(`/api/games/${gameId}/submitWinCondition`, { winCondition: 200 }).expect(200);
+
+        expect(await game()).toMatchObject({
+            isFinished: false,
+            winner: null,
+            finishedAt: null,
+            winCondition: 200,
+            currentRound: 2,
+            currentDealer: bob.user.id,
+        });
+        expect(await player(alice)).toMatchObject({ totalScore: 100, pointsHistory: [100], hasSubmitted: false });
+        expect(await player(bob)).toMatchObject({ totalScore: 50, pointsHistory: [50], hasSubmitted: false });
+    });
+
+    it('lets everyone play on until the new win condition is reached', async () => {
+        await alice.post(`/api/games/${gameId}/submitWinCondition`, { winCondition: 200 }).expect(200);
+
+        const next = await playRound([[alice, 50], [bob, 50]]);
+        expect(next.game).toMatchObject({ isFinished: false, currentRound: 3 });
+
+        const end = await playRound([[alice, 0], [bob, 100]]);
+        expect(end.game).toMatchObject({ isFinished: true, winner: bob.user.id });
+        expect(await player(bob)).toMatchObject({ totalScore: 200, pointsHistory: [50, 50, 100] });
+    });
+
+    it('tells the other clients that the game continues', async () => {
+        await bob.post(`/api/games/${gameId}/submitWinCondition`, { winCondition: 200 }).expect(200);
+
+        const events = sendEvent.mock.calls.filter(([, e]) => e.type === 'GAME_RESUMED');
+        expect(events).toHaveLength(1);
+        expect(events[0][0]).toBe(gameId);
+        expect(events[0][1].game).toMatchObject({ isFinished: false, winCondition: 200, currentRound: 2 });
+    });
+
+    it('keeps rejecting values outside the win condition range', async () => {
+        await alice.post(`/api/games/${gameId}/submitWinCondition`, { winCondition: 10001 }).expect(400);
+
+        expect(await game()).toMatchObject({ isFinished: true, winCondition: 100 });
+    });
+
+    it('keeps rejecting outsiders', async () => {
+        await mallory.post(`/api/games/${gameId}/submitWinCondition`, { winCondition: 200 }).expect(403);
+
+        expect(await game()).toMatchObject({ isFinished: true, winCondition: 100 });
+    });
+
+    it('tells clients whether the game is archived, so they only offer continuing when possible', async () => {
+        expect((await game()).archived).toBe(false);
+
+        await Lobby.updateOne({ gameId }, { archived: true });
+
+        expect((await game()).archived).toBe(true);
+    });
+
+    it('rejects continuing an archived game', async () => {
+        await Lobby.updateOne({ gameId }, { archived: true });
+
+        const res = await alice.post(`/api/games/${gameId}/submitWinCondition`, { winCondition: 200 }).expect(400);
+
+        expect(res.body.message).toBe('Game has been archived');
+        expect(await game()).toMatchObject({ isFinished: true, winCondition: 100 });
     });
 });
 

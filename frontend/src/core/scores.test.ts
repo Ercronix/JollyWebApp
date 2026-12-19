@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {isScoreInput, parseScore, toggleSign, validateScore, validateWinCondition} from "./scores";
+import {isScoreInput, parseScore, toggleSign, validateRaisedWinCondition, validateScore, validateWinCondition} from "./scores";
 
 describe("isScoreInput", () => {
     it.each(["", "-", "5", "-25", "120"])("allows %j while typing", (value) => {
@@ -47,6 +47,21 @@ describe("validateWinCondition", () => {
 
     it.each([NaN, 99, 10001, 150.5])("rejects %j", (value) => {
         expect(validateWinCondition(value)).toBe("Win condition must be a whole number between 100 and 10000");
+    });
+});
+
+// Issue #89: a won game continues when the win condition is raised beyond the top score
+describe("validateRaisedWinCondition", () => {
+    it("accepts a value above the top score", () => {
+        expect(validateRaisedWinCondition(1050, 1045)).toBeNull();
+    });
+
+    it.each([1045, 1000])("rejects %j, which the winner has already reached", (value) => {
+        expect(validateRaisedWinCondition(value, 1045)).toBe("Win condition must be above the top score of 1045 to continue the game");
+    });
+
+    it("applies the usual win condition rules first", () => {
+        expect(validateRaisedWinCondition(10001, 1045)).toBe("Win condition must be a whole number between 100 and 10000");
     });
 });
 

@@ -24,6 +24,7 @@ export interface Game {
     winner: string | null;
     ownerId?: string; // the lobby admin; only in GET /api/games/:id responses
     lobbyPlayerIds?: string[]; // real players in the lobby (not temporary ones); same as ownerId
+    archived?: boolean; // whether the lobby was archived; same as ownerId
 }
 
 export interface SubmitScoreResponse {
@@ -50,6 +51,7 @@ export type GameEventType =
     | 'PLAYERS_REORDERED'
     | 'PLAYER_LEFT'
     | 'GAME_ENDED'
+    | 'GAME_RESUMED'
     | 'WIN_CONDITION_SET'
     | 'HISTORY_SCORE_UPDATED'
     | 'PLAYER_REMOVED'

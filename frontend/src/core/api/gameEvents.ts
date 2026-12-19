@@ -9,5 +9,6 @@ export function mergeEventGame(cached: Game | undefined, incoming: Game): Game {
         ...incoming,
         ownerId: incoming.ownerId ?? cached?.ownerId,
         lobbyPlayerIds: incoming.lobbyPlayerIds ?? cached?.lobbyPlayerIds,
+        archived: incoming.archived ?? cached?.archived,
     };
 }

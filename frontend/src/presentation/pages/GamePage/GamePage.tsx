@@ -29,6 +29,7 @@ import {
 } from "@/core/api/hooks";
 import {GameHeader} from "./components/GameHeader";
 import {WinnerCard} from "./components/WinnerCard";
+import {ContinueGameCard} from "./components/ContinueGameCard";
 import {RoundStatus} from "./components/RoundStatus";
 import {ScoreInput} from "./components/ScoreInput";
 import {PlayerCard} from "./components/PlayerCard";
@@ -108,6 +109,8 @@ export function GamePage() {
         isLastLobbyPlayer,
         hasScores,
         isEditable,
+        canContinue,
+        highestTotalScore,
     } = useMemo(() => deriveGameState(game, currentUser?.id), [game, currentUser?.id]);
 
     // Follow the live game state, so the modal shows updated scores
@@ -182,6 +185,17 @@ export function GamePage() {
             showError('Failed to update win condition', error);
         }
     }, [tempWinCondition, submitWinConditionMutation, gameId, toast, showError]);
+
+    const handleContinueGame = useCallback(async (winCondition: number) => {
+        if (!gameId) return;
+
+        try {
+            await submitWinConditionMutation.mutateAsync({gameId, winCondition});
+            toast.success(`Game continues. New win condition: ${winCondition}`);
+        } catch (error) {
+            showError('Failed to continue the game', error);
+        }
+    }, [submitWinConditionMutation, gameId, toast, showError]);
 
     const handleWinConditionCancel = useCallback(() => {
         setEditingWinCondition(false);
@@ -315,6 +329,15 @@ export function GamePage() {
 
                 {game.isFinished && (
                     <WinnerCard winner={game.winner} players={game.players}/>
+                )}
+
+                {canContinue && (
+                    <ContinueGameCard
+                        topScore={highestTotalScore}
+                        isPending={submitWinConditionMutation.isPending}
+                        onContinue={handleContinueGame}
+                        onError={(message) => toast.error(message)}
+                    />
                 )}
 
                 <GameStats

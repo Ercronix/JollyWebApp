@@ -331,6 +331,7 @@ export function useGameEvents(gameId: string | undefined, onOwnerChanged?: (even
                 case 'PLAYERS_REORDERED':
                 case  'PLAYER_LEFT':
                 case 'WIN_CONDITION_SET':
+                case 'GAME_RESUMED':
                 case 'HISTORY_SCORE_UPDATED':
                 case 'PLAYER_REMOVED':
                     if (eventData.game) {

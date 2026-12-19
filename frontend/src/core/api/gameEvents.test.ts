@@ -25,6 +25,10 @@ describe("mergeEventGame", () => {
         expect(mergeEventGame(game({lobbyPlayerIds: ["a"]}), game()).lobbyPlayerIds).toEqual(["a"]);
     });
 
+    it("keeps the cached archived flag when the event's game has none", () => {
+        expect(mergeEventGame(game({archived: true}), game()).archived).toBe(true);
+    });
+
     it("prefers the event's owner when it has one", () => {
         expect(mergeEventGame(game({ownerId: "a"}), game({ownerId: "b"})).ownerId).toBe("b");
     });

@@ -206,20 +206,29 @@ class GamesService {
                 throw new Error('Game not found');
             }
 
-            if (game.isFinished) {
-                throw new Error('Game has already ended');
-            }
-
             // Validate win condition
             if (winCondition < 100 || winCondition > 10000) {
                 throw new Error('Win condition must be between 100 and 10000');
+            }
+
+            // A won game continues if the goal is raised beyond everyone's score (issue #89)
+            const resuming = game.isFinished;
+            if (resuming) {
+                if (!game.winner) {
+                    throw new Error('Game has already ended');
+                }
+                const topScore = Math.max(...game.players.map(p => p.totalScore));
+                if (winCondition <= topScore) {
+                    throw new Error(`Win condition must be above the top score of ${topScore} to continue the game`);
+                }
+                this.resumeGame(game);
             }
 
             game.winCondition = winCondition;
             await game.save();
 
             EventService.sendEvent(gameId.toString(), {
-                type: 'WIN_CONDITION_SET',
+                type: resuming ? 'GAME_RESUMED' : 'WIN_CONDITION_SET',
                 game: this.getGameResponse(game),
             });
 
@@ -256,6 +265,33 @@ class GamesService {
 
     allPlayersSubmitted(game) {
         return game.players.every(p => p.hasSubmitted);
+    }
+
+    /**
+     * Moves to the next round with a fresh set of submissions and the next dealer
+     */
+    startNextRound(game) {
+        game.currentRound++;
+        game.players.forEach(player => {
+            player.currentRoundScore = 0;
+            player.hasSubmitted = player.hasLeft;
+        });
+
+        const currentDealerIndex = game.players.findIndex(p => p.userId.toString() === game.currentDealer.toString());
+        const nextDealer = this.nextActivePlayer(game, currentDealerIndex + 1);
+        if (nextDealer) {
+            game.currentDealer = nextDealer.userId;
+        }
+    }
+
+    /**
+     * Reopens a won game: the round that produced the winner stays played, and the next one starts
+     */
+    resumeGame(game) {
+        game.isFinished = false;
+        game.winner = null;
+        game.finishedAt = null;
+        this.startNextRound(game);
     }
 
     async nextRound(gameId) {
@@ -320,18 +356,7 @@ class GamesService {
                 };
             }
 
-            game.currentRound++;
-            game.players.forEach(player => {
-                player.currentRoundScore = 0;
-                player.hasSubmitted = player.hasLeft;
-            });
-
-            const currentDealerIndex = game.players.findIndex(p => p.userId.toString() === game.currentDealer.toString());
-            const nextDealer = this.nextActivePlayer(game, currentDealerIndex + 1);
-            if (nextDealer) {
-                game.currentDealer = nextDealer.userId;
-            }
-
+            this.startNextRound(game);
             await game.save();
 
             EventService.sendEvent(gameId.toString(), {
