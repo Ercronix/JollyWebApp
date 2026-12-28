@@ -1,4 +1,4 @@
-import {describe, expect, it, vi} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 import {fireEvent, render, screen, waitFor} from "@testing-library/react";
 import {PlayerHistoryModal} from ".";
 import type {Player} from "@/types";
@@ -11,6 +11,8 @@ const bob: Player = {
 const baseProps = {isOpen: true, onClose: vi.fn(), player: bob, currentUserId: "alice", gameId: "g1"};
 
 describe("PlayerHistoryModal", () => {
+    afterEach(() => vi.restoreAllMocks());
+
     it("does not let players edit someone else's history", () => {
         render(<PlayerHistoryModal {...baseProps} onUpdateScore={vi.fn()}/>);
 
@@ -26,6 +28,29 @@ describe("PlayerHistoryModal", () => {
         fireEvent.click(screen.getByRole("button", {name: "Save"}));
 
         await waitFor(() => expect(onUpdateScore).toHaveBeenCalledWith(1, 25));
+    });
+
+    it("flips a past score each time a minus is typed, without a ± button", () => {
+        render(<PlayerHistoryModal {...baseProps} currentUserId="bob" onUpdateScore={vi.fn()}/>);
+        fireEvent.click(screen.getAllByRole("button", {name: "Edit"})[1]);
+        const input = screen.getByLabelText("Round 2") as HTMLInputElement;
+
+        fireEvent.change(input, {target: {value: "20-"}});
+        expect(input.value).toBe("-20");
+        fireEvent.change(input, {target: {value: "-20."}});
+        expect(input.value).toBe("20");
+        expect(screen.queryByRole("button", {name: "Toggle minus"})).toBeNull();
+    });
+
+    // The iPhone's number pad has no minus key
+    it("keeps the ± button on iPhones", () => {
+        vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");
+        render(<PlayerHistoryModal {...baseProps} currentUserId="bob" onUpdateScore={vi.fn()}/>);
+        fireEvent.click(screen.getAllByRole("button", {name: "Edit"})[1]);
+
+        fireEvent.click(screen.getByRole("button", {name: "Toggle minus"}));
+
+        expect((screen.getByLabelText("Round 2") as HTMLInputElement).value).toBe("-20");
     });
 
     // Regression: issue #62 "nach spielende punkte bearbeiten unmöglich machen" -

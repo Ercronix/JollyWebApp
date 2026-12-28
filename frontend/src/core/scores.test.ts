@@ -78,7 +78,7 @@ describe("applyTypedMinus", () => {
     });
 });
 
-// Mobile number keyboards have no minus key, so score inputs get a ± button
+// The iPhone's number pad has no minus key, so score inputs get a ± button there
 describe("toggleSign", () => {
     it.each([["35", "-35"], ["-35", "35"], ["", "-"], ["-", ""]])("turns %j into %j", (value, expected) => {
         expect(toggleSign(value)).toBe(expected);

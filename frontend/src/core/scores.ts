@@ -52,7 +52,7 @@ export function applyTypedMinus(value: string): string {
 }
 
 /**
- * Flips the sign of a score input, for the ± button (mobile number keyboards have no minus key)
+ * Flips the sign of a score input, for the ± button on iPhones (their number pad has no minus key)
  */
 export function toggleSign(value: string): string {
     return value.startsWith("-") ? value.slice(1) : `-${value}`;

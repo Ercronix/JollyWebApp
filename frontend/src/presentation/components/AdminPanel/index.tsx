@@ -4,8 +4,9 @@ import { Button } from "@/presentation/components/Button";
 import { Input } from "@/presentation/components/input";
 import { Text } from "@/presentation/components/Text";
 import type { Player } from "@/types";
-import { isScoreInput, parseScore, toggleSign, validateScore } from "@/core/scores";
+import { applyTypedMinus, isScoreInput, parseScore, toggleSign, validateScore } from "@/core/scores";
 import { useToast } from "@/presentation/components/Toast/useToast";
+import { isIPhone } from "@/utils/device";
 
 interface AdminPanelProps {
     isAdminMode: boolean;
@@ -152,7 +153,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                         <Input
                                             type="text"
                                             value={playerScores[player.userId] || ''}
-                                            onChange={(e) => handleScoreInput(player.userId, e.target.value)}
+                                            onChange={(e) => handleScoreInput(player.userId, applyTypedMinus(e.target.value))}
                                             onKeyPress={(e) => e.key === 'Enter' && handleSubmitScore(player.userId)}
                                             placeholder="Score"
                                             inputMode="numeric"
@@ -160,14 +161,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                             aria-label={`Score for ${player.name}`}
                                             className="flex-1 min-w-0 h-11 text-center"
                                         />
-                                        <button
-                                            type="button"
-                                            aria-label="Toggle minus"
-                                            onClick={() => handleScoreInput(player.userId, toggleSign(playerScores[player.userId] || ''))}
-                                            className="w-11 h-11 flex-none rounded-xl border border-line-strong text-fg text-xl font-bold"
-                                        >
-                                            ±
-                                        </button>
+                                        {isIPhone() && (
+                                            <button
+                                                type="button"
+                                                aria-label="Toggle minus"
+                                                onClick={() => handleScoreInput(player.userId, toggleSign(playerScores[player.userId] || ''))}
+                                                className="w-11 h-11 flex-none rounded-xl border border-line-strong text-fg text-xl font-bold"
+                                            >
+                                                ±
+                                            </button>
+                                        )}
                                         <Button
                                             size="sm"
                                             colorscheme="accent"

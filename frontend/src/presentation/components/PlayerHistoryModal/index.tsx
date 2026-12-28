@@ -4,8 +4,9 @@ import { Button } from "@/presentation/components/Button";
 import { Text } from "@/presentation/components/Text";
 import { Input } from "@/presentation/components/input";
 import type { Player } from "@/types";
-import { isScoreInput, parseScore, toggleSign, validateScore } from "@/core/scores";
+import { applyTypedMinus, isScoreInput, parseScore, toggleSign, validateScore } from "@/core/scores";
 import { Sheet } from "@/presentation/components/Sheet";
+import { isIPhone } from "@/utils/device";
 import { logger } from "@/utils/logger";
 
 type PlayerHistoryModalProps = {
@@ -119,18 +120,20 @@ export function PlayerHistoryModal({
                                                 type="text"
                                                 inputMode="numeric"
                                                 value={editValue}
-                                                onChange={(e) => handleInputChange(e.target.value)}
+                                                onChange={(e) => handleInputChange(applyTypedMinus(e.target.value))}
                                                 className="flex-1 min-w-0 h-12 text-center text-xl font-extrabold border-[1.5px] border-accent"
                                                 autoFocus
                                             />
-                                            <button
-                                                type="button"
-                                                aria-label="Toggle minus"
-                                                onClick={() => handleInputChange(toggleSign(editValue))}
-                                                className="w-12 h-12 flex-none rounded-xl border border-line-strong text-fg text-xl font-bold"
-                                            >
-                                                ±
-                                            </button>
+                                            {isIPhone() && (
+                                                <button
+                                                    type="button"
+                                                    aria-label="Toggle minus"
+                                                    onClick={() => handleInputChange(toggleSign(editValue))}
+                                                    className="w-12 h-12 flex-none rounded-xl border border-line-strong text-fg text-xl font-bold"
+                                                >
+                                                    ±
+                                                </button>
+                                            )}
                                             <Button size="md" colorscheme="subtle" variant="outline" className="h-12"
                                                     onClick={handleCancelEdit} disabled={isSubmitting}>
                                                 Cancel
