@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {DEFAULT_WIN_CONDITION, isScoreInput, parseScore, toggleSign, validateScore, validateWinCondition} from "./scores";
+import {applyTypedMinus, DEFAULT_WIN_CONDITION, isScoreInput, parseScore, toggleSign, validateScore, validateWinCondition} from "./scores";
 
 describe("isScoreInput", () => {
     it.each(["", "-", "5", "-25", "120"])("allows %j while typing", (value) => {
@@ -55,6 +55,26 @@ describe("validateWinCondition", () => {
 
     it.each([NaN, 99, 10001, 150.5])("rejects %j", (value) => {
         expect(validateWinCondition(value)).toBe("Win condition must be a whole number between 100 and 10000");
+    });
+});
+
+// Typing a minus anywhere flips the sign, so nobody has to move the cursor to the front
+describe("applyTypedMinus", () => {
+    it.each([
+        ["35-", "-35"], ["-35-", "35"], ["--35", "35"], ["3-5", "-35"], ["--", ""],
+    ])("turns %j into %j", (typed, expected) => {
+        expect(applyTypedMinus(typed)).toBe(expected);
+    });
+
+    // Samsung's number pad has one key for "." and "-", which types the "." first
+    it.each([
+        ["35.", "-35"], ["-35.", "35"], [".", "-"], ["-.", ""], ["35,", "-35"],
+    ])("treats a decimal separator as a minus: %j becomes %j", (typed, expected) => {
+        expect(applyTypedMinus(typed)).toBe(expected);
+    });
+
+    it.each(["", "-", "35", "-35", "abc"])("leaves %j alone", (value) => {
+        expect(applyTypedMinus(value)).toBe(value);
     });
 });
 

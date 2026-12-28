@@ -42,6 +42,16 @@ export function validateWinCondition(value: number): string | null {
 }
 
 /**
+ * Applies minuses typed anywhere in a score input: each one flips the sign ("35-" → "-35", "-35-" → "35").
+ * "." and "," count as a minus: scores are whole numbers, and Samsung's shared ".-" key types the "." first.
+ */
+export function applyTypedMinus(value: string): string {
+    const unsigned = value.replace(/[-.,]/g, "");
+    const isNegative = (value.length - unsigned.length) % 2 === 1;
+    return isNegative ? `-${unsigned}` : unsigned;
+}
+
+/**
  * Flips the sign of a score input, for the ± button (mobile number keyboards have no minus key)
  */
 export function toggleSign(value: string): string {
